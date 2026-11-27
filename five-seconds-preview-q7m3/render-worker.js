@@ -1,0 +1,2 @@
+import{renderWavParts,renderVideoAudio}from'./export-core.js';
+self.onmessage=({data})=>{try{let last=-1;const progress=p=>{const q=Math.floor(p*100);if(q!==last){last=q;self.postMessage({progress:p})}};if(data.type==='wav'){const parts=renderWavParts(data.session,data.seconds,data.rate,progress);self.postMessage({blob:new Blob(parts,{type:'audio/wav'})});}else{const result=renderVideoAudio(data.session,data.options,data.rate,progress);self.postMessage({result},result.channels.map(c=>c.buffer));}}catch(e){self.postMessage({error:e.message})}};

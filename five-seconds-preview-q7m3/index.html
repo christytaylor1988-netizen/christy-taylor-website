@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f5f0"><meta name="robots" content="noindex,nofollow"><title>FIVE SECONDS OF YOUR LIFE</title><link rel="stylesheet" href="./style.css?v=03"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg"></head><body>
+<main>
+<header><h1>FIVE SECONDS<br>OF YOUR LIFE</h1><button id="help" class="small-button" aria-label="How to play">?</button></header>
+<section class="transport" aria-label="Playback controls">
+<button id="record"><span class="record-dot" aria-hidden="true"></span><span id="record-label">RECORD 5s</span></button>
+<button id="play" aria-label="Play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L20 12 7 20Z"/></svg></button>
+<button id="stop" aria-label="Stop" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5H19V19H5Z"/></svg></button>
+<button id="loop" aria-label="Loop on" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8H19L15 4M20 16H5L9 20M4 8V13M20 16V11"/></svg></button>
+</section>
+<div class="volume"><label for="volume">MASTER VOLUME</label><input id="volume" type="range" min="0" max="1" step=".01" value=".72" aria-label="Master volume"><output id="volume-value">72</output></div>
+<canvas id="scope" aria-label="Live sound waveform" role="img"></canvas>
+<div class="status-row"><span id="status" role="status" aria-live="polite">Record five seconds to begin.</span><span id="elapsed" aria-hidden="true"></span></div>
+<progress id="capture-progress" max="1" value="0" hidden aria-label="Recording progress"></progress>
+<section id="dials" class="dials" aria-label="Sound controls"></section>
+<footer><span>LOREM IPSUM EDITIONS</span><button id="appearance">DEVELOPMENT</button><span id="build-label">V0.3</span></footer>
+</main>
+<dialog id="help-dialog"><form method="dialog"><button class="close" aria-label="Close help">×</button><h2>FIVE SECONDS</h2><p>Record a sound. Press PLAY. Drag a dial up or down to change it.</p><p><b>TIME</b> stretches. <b>GRAVITY</b> lowers and layers. <b>SPACE</b> opens the room. <b>DECAY</b> wears the sound away. <b>CHANGE</b> lets it evolve.</p><p>Under any dial, choose GLIDE or RANDOM, then set its speed. You can still move the dial by hand.</p><p>LOOP keeps the sculpture playing. With LOOP off, the current passage finishes and the room fades away.</p><p>Your microphone recording stays on this device. Recording again replaces it only after a successful capture. Reloading loses the recording.</p><p>Keep this page open for uninterrupted listening. iPhone screen lock or switching apps can pause browser audio. Return and press PLAY if needed.</p></form></dialog>
+<dialog id="appearance-dialog"><form method="dialog"><button class="close" aria-label="Close appearance settings">×</button><h2>DEVELOPMENT MODE</h2><div id="appearance-fields"></div><div class="appearance-actions"><button id="save-appearance" type="button">SAVE</button><button id="reset-appearance" type="button">RESET</button></div><p id="appearance-status" role="status"></p></form></dialog>
+<script type="module" src="./sculpture-main.js?v=03"></script></body></html>

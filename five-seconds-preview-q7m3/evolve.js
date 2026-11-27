@@ -1,0 +1,17 @@
+import{clamp}from'./model.js';
+export const EVOLVE_VERSION=1;
+function hash(seed,index,lane){let x=(seed^Math.imul(index+1,0x45d9f3b)^Math.imul(lane+1,0x119de1f3))>>>0;x=Math.imul(x^(x>>>16),0x45d9f3b);x=Math.imul(x^(x>>>16),0x45d9f3b);return((x^(x>>>16))>>>0)/4294967296;}
+export function motion(seed,t,lane){const period=13+lane*7,part=t/period,step=Math.floor(part),u=part-step,s=u*u*(3-2*u);return hash(seed,step,lane)*(1-s)+hash(seed,step+1,lane)*s;}
+export function evolveInto(base,evolve,t,out){const amount=evolve.enabled?clamp(evolve.intensity,0,1):0;const seed=evolve.seed>>>0;out.stretch=clamp(base.stretch*(1+(motion(seed,t,0)-.5)*amount*.8),.5,16);out.spread=clamp(base.spread+(motion(seed,t,1)-.5)*amount*.35,0,1);out.hall=clamp(base.hall+(motion(seed,t,2)-.5)*amount*.24,0,.8);out.filter=clamp(base.filter*2**((motion(seed,t,3)-.5)*amount*1.4),200,18000);out.grain=clamp(base.grain*(1+(motion(seed,t,4)-.5)*amount*.6),.025,.5);out.chorus=clamp(base.chorus+motion(seed,t,5)*amount*.1,0,.65);out.delay=clamp(base.delay+(motion(seed,t,6)-.5)*amount*.18,0,.65);}
+export function sleepGain(time,sleep){if(!sleep.enabled||!sleep.minutes)return 1;const end=sleep.minutes*60,fade=Math.min(end,Math.max(5,sleep.fade||60));if(time>=end)return 0;return time<end-fade?1:.5-.5*Math.cos(Math.PI*(end-time)/fade);}
+export const PRESETS={
+ DRONE:{mode:'freeze',stretch:12,grain:.28,spread:.05,hall:.58,delay:.12,chorus:.18,filter:2800,pitch:0,crush:0,reverse:false},
+ DREAM:{mode:'granular',stretch:8,grain:.21,spread:.22,hall:.5,delay:.18,chorus:.3,filter:5500,pitch:0,crush:0,reverse:false},
+ RHYTHM:{mode:'scramble',stretch:1.4,grain:.055,spread:0,hall:.12,delay:.3,chorus:0,filter:11000,pitch:0,crush:.1,reverse:false},
+ GHOST:{mode:'stretch',stretch:7,grain:.18,spread:.15,hall:.65,delay:.38,chorus:.18,filter:4500,pitch:-7,crush:0,reverse:true},
+ DECAY:{mode:'granular',stretch:5,grain:.15,spread:.4,hall:.4,delay:.24,chorus:.15,filter:3800,pitch:-12,crush:.25,reverse:false},
+ SCRAMBLE:{mode:'scramble',stretch:2,grain:.09,spread:0,hall:.2,delay:.2,chorus:.12,filter:10000,pitch:0,crush:.12,reverse:false}
+};
+export function applyPreset(session,name){if(!PRESETS[name])throw Error('Unknown preset');const s=structuredClone(session);s.settings={...s.settings,...PRESETS[name],wet:1,speed:1,volume:.65};let sum=0,peak=0;const c=s.source.channels[0];for(let i=0;i<c.length;i+=8){sum+=c[i]*c[i];peak=Math.max(peak,Math.abs(c[i]))}const rms=Math.sqrt(sum/Math.ceil(c.length/8));if(peak>.85||rms>.3)s.settings.volume=.5;else if(rms<.015)s.settings.volume=.8;s.sleep={enabled:false,minutes:30,fade:60};delete s.preSleep;s.view='processed';s.preset=name;s.evolve.enabled=true;s.evolve.intensity=name==='RHYTHM'?.2:.35;s.loop=true;return s;}
+export function enableSleep(session,minutes){const s=structuredClone(session);s.preSleep={settings:structuredClone(s.settings),evolve:structuredClone(s.evolve),view:s.view,preset:s.preset,loop:s.loop};s.settings={...s.settings,mode:'granular',grain:.28,spread:.08,stretch:12,crush:0,filter:1800,hall:.45,delay:.12,chorus:.16,volume:Math.min(s.settings.volume,.42),pitch:Math.min(0,s.settings.pitch),reverse:false,wet:1};s.evolve={...s.evolve,enabled:true,intensity:.15};s.sleep={enabled:true,minutes,fade:60};s.view='processed';s.loop=true;return s;}
+export function disableSleep(session){const s=structuredClone(session);if(s.preSleep)Object.assign(s,s.preSleep);delete s.preSleep;s.sleep={...s.sleep,enabled:false};return s;}
