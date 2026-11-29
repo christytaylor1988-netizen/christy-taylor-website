@@ -1,0 +1,46 @@
+/* PRO-only additions. GLOBAL COLOUR still controls notes, not these variables. */
+:root{--background:#a5aea6;--cream:#f3eddf;--ink:#302e29;--line:#302e29;--accent:#a34422;--accent-ink:#fff;background:var(--background);color:var(--ink)}
+body{color:var(--ink)}body,main,.performance,.oscilloscope{background:var(--background)}main{border:1px solid var(--line)}
+button,select,textarea,input[type=number]{color:var(--ink)}
+#play,#loop[aria-pressed=true],#randomise,.globe-colour{background:var(--accent);color:var(--accent-ink)}
+#reset{background:var(--cream);color:var(--ink)}
+.view-actions [data-view=piano],.view-actions [data-view=piano][aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.view-actions [data-view=sheet],.view-actions [data-view=sheet][aria-pressed=true]{background:var(--cream);color:var(--ink)}
+.presets [data-preset=free],.presets [data-preset=free][aria-pressed=true]{background-color:var(--cream);color:var(--ink)}
+#rollViewport{height:200px}
+.v02-slider{display:grid;grid-template-columns:108px minmax(40px,1fr) 62px;align-items:center;gap:7px;min-height:48px;font-size:11px;font-weight:700}
+.v02-slider output{font-size:10px;font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
+.v02-generative{border-block:1px solid var(--line);margin:8px 0 10px;padding:5px 7px}
+.v02-group{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
+.v02-group summary{min-height:44px;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;cursor:pointer;list-style:none}
+.v02-group summary:before{content:'+';font-size:16px}.v02-group[open]>summary:before{content:'−'}
+.v02-group summary::-webkit-details-marker{display:none}
+.v02-group p,.v02-settings p{font-size:11px;line-height:1.4}
+.v02-group input[type=number]{min-height:44px;max-width:150px;padding:5px}
+.v02-group>button{display:block;width:100%;margin-block:8px}
+.range-control .rotary{display:none}
+body[data-controls=dials] .range-control{min-height:48px;display:flex;align-items:center;justify-content:center;touch-action:pan-y}
+body[data-controls=dials] .range-control>input,body[data-controls=dials] .range-hit{display:none!important}
+body[data-controls=dials] .range-control .rotary{display:block;flex:none;position:relative;border:1px solid var(--line);border-radius:50%;width:44px!important;min-width:44px;min-height:44px;height:44px;padding:0;margin:2px 0;background:var(--cream);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rotary span{position:absolute;inset:5px;transform:rotate(var(--dial-angle,-135deg));pointer-events:none}
+.rotary span:before{content:'';position:absolute;top:0;left:calc(50% - 1px);width:2px;height:11px;background:var(--ink)}
+.rotary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body[data-controls=dials] .roll-zoom label{grid-template-columns:84px 48px}
+body[data-controls=dials] .roll-tools{align-items:center}
+body[data-controls=dials] .slider:not(.explained-slider){grid-template-rows:auto 48px}
+body[data-controls=dials] .slider:not(.explained-slider)>.range-control{height:48px}
+body[data-controls=dials] .glide-track{height:48px}
+/* A two-ended glide keeps its existing accessible endpoint editor. */
+body[data-controls=dials] .glide-track:has(.glide-markers:not([hidden])) .rotary{display:none}
+body[data-controls=dials] .glide-track:has(.glide-markers:not([hidden])) input{display:block!important}
+body[data-controls=dials] .roll-zoom{grid-template-columns:1fr 1fr;gap:4px}
+body[data-controls=dials] .roll-zoom label{display:flex;flex-direction:column;font-size:8px;gap:0}
+.palette-colour{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:11px;font-weight:bold}
+.palette-colour input{width:60px;height:44px;padding:3px;border:1px solid var(--line);background:var(--cream)}
+.v02-settings{border-top:1px solid var(--line);margin-top:14px}.v02-settings h2{font-size:15px;padding:12px 0 2px}
+#help{background:var(--cream);color:var(--ink);max-width:min(94vw,520px);max-height:85vh;padding:18px;overflow:auto}
+.pack-row{border-top:1px solid var(--line);padding-block:10px}.pack-row button{margin:5px 6px 0 0}.pack-row progress{width:100%}
+#scramblePreview{display:block;max-width:100%;max-height:160px;object-fit:contain;object-position:left;image-rendering:pixelated;margin:8px 0}
+#scramblePreview[hidden]{display:none}body[data-scramble=on] #textPreview{display:none}
+.v02-offline{font-size:11px;line-height:1.4;padding-block:8px}
+@media(max-width:350px){.v02-slider{grid-template-columns:92px minmax(36px,1fr) 60px;gap:4px;font-size:10px}}

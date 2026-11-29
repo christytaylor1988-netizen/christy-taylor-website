@@ -1,0 +1,108 @@
+/* Large, spare controls inspired by the user's FIVE SECONDS dial proportions. */
+main{max-width:780px;padding:20px 22px;border:0}.performance{position:sticky;top:0;z-index:5;padding:6px 0}
+.presets{margin:10px 0 18px}.master-controls{margin:10px 0 20px;border-bottom:1px solid var(--line);padding-bottom:14px}.master-controls>h2{padding:4px 0 12px;font-size:18px;font-weight:500}
+.v03-collapse>summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-size:13px;font-weight:600}.v03-collapse>summary:before{content:'+';padding-right:10px}.v03-collapse[open]>summary:before{content:'−'}.v03-collapse>summary::-webkit-details-marker{display:none}.v03-collapse{border-top:1px solid var(--line);padding:6px 0}.v03-collapse.type-panel{padding:6px 10px}
+.effect-body,.control-grid{min-width:0}.effect-body p,.control-grid p{font-size:11px;line-height:1.4}.control-grid>.v02-group{grid-column:1/-1}
+body[data-controls=dials] .control-grid,body[data-controls=dials] .effect-body,body[data-controls=dials] .equalizer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;align-items:start}
+body[data-controls=dials] .slider:not([hidden]),body[data-controls=dials] .v02-slider{display:grid;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto!important;gap:5px;margin:0;padding:0;text-align:center;min-width:0;align-items:start}
+body[data-controls=dials] .slider>.control-name,body[data-controls=dials] .slider>span:first-child:not(.range-control),body[data-controls=dials] .v02-slider>.control-name{grid-column:1;grid-row:1;font-size:12px;font-weight:500;letter-spacing:.03em;align-self:center}
+body[data-controls=dials] .slider>.range-control,body[data-controls=dials] .slider>.glide-track,body[data-controls=dials] .v02-slider>.range-control{grid-column:1;grid-row:2;width:100%;height:auto!important;min-height:0;display:flex;align-items:center;justify-content:center}
+body[data-controls=dials] .slider>output,body[data-controls=dials] .v02-slider>output{grid-column:1;grid-row:3;text-align:center;align-self:center;font-size:11px;font-weight:400}
+body[data-controls=dials] .slider>small,body[data-controls=dials] .v02-slider>small{grid-column:1;grid-row:4;text-align:center;padding:0!important;font-size:11px;font-weight:400;line-height:1.4;max-width:220px;justify-self:center;min-height:1.4em}
+body[data-controls=dials] .range-control .rotary{width:min(100%,210px)!important;height:auto;min-height:0;min-width:0;aspect-ratio:1;border:1px solid var(--dial-indicator,var(--ink));background:var(--dial,var(--cream));margin:5px 0;box-shadow:none}
+body[data-controls=dials] .rotary span{inset:12px}.rotary span:before{height:35%;width:1.5px;left:calc(50% - .75px);background:var(--dial-indicator,var(--ink))}
+body[data-controls=dials] .effect-body>.select,body[data-controls=dials] .effect-body>.echo-instrument,body[data-controls=dials] .effect-body>details,body[data-controls=dials] .effect-body>p,body[data-controls=dials] .effect-body>hr,body[data-controls=dials] .effect-body>small,body[data-controls=dials] .effect-body>button,body[data-controls=dials] .effect-body>.texture-caption,body[data-controls=dials] .effect-body>.echo-modes,body[data-controls=dials] .effect-body>.reverb-types,body[data-controls=dials] .effect-body>.stereo-presets,body[data-controls=dials] .effect-body>.wob-toggles,body[data-controls=dials] .equalizer>button{grid-column:1/-1}
+body[data-controls=dials] .v02-group[open]{display:block}body[data-controls=dials] .v02-group .v02-slider{margin:12px auto;max-width:250px}
+body[data-controls=dials] .texture-glide-row,body[data-controls=dials] .wob-rate-row:has(#wobRate){display:flex;flex-direction:column;position:static;gap:8px}
+body[data-controls=dials] .texture-glide-row>.slider,body[data-controls=dials] .wob-rate-row:has(#wobRate)>.slider{padding:0;order:0}
+body[data-controls=dials] .texture-glide-row>button,body[data-controls=dials] #wobGlide{position:static;order:1;width:100%;min-height:44px;margin:0}
+body[data-controls=dials] .glide-panel{order:2;width:100%}body[data-controls=dials] .glide-track:has(.glide-markers:not([hidden])){height:72px!important}
+body[data-controls=dials] .glide-track:has(.glide-markers:not([hidden])) .range-control{height:48px!important}
+body[data-controls=dials] .glide-markers{top:12px;bottom:12px}
+body[data-controls=dials] .glide-inner .slider{margin:8px auto;max-width:130px}
+body[data-controls=sliders] .v02-slider{grid-template-columns:105px minmax(40px,1fr) 65px}.v02-slider>small{grid-column:1/-1;font-size:11px;font-weight:400}
+body [hidden]{display:none!important}
+.dial-help{font-size:11px}
+.instrument-panel{margin:12px 0 16px}.instrument-categories,.instrument-buttons{display:flex;flex-wrap:wrap;gap:8px}.instrument-categories button{flex:1;font-size:12px;background:transparent;border:0;border-bottom:1px solid var(--line)}.instrument-buttons{padding-top:8px}.instrument-buttons button{flex:1;min-width:115px;font-size:12px;padding:12px 8px}.instrument-categories [aria-pressed=true],.instrument-buttons [aria-pressed=true]{background:var(--cream);color:var(--ink);outline:1px solid var(--ink);outline-offset:-3px}.instrument-status{font-size:11px;line-height:1.4;min-height:1.4em}
+@media(max-width:480px){main{padding:14px 16px}body[data-controls=dials] .control-grid,body[data-controls=dials] .effect-body,body[data-controls=dials] .equalizer{gap:18px 20px}.effect-body{padding:12px 8px}.transport button{font-size:10px!important}.tabs{gap:5px}.tabs button{aspect-ratio:auto;min-height:64px}.tabs button svg{height:28px;max-height:28px}.range-control .rotary{max-width:190px}}
+@media(min-width:720px){body[data-controls=dials] .control-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.presets>div{grid-template-columns:repeat(4,1fr)}}
+
+body[data-controls=dials] .always-slider input,body[data-controls=dials] .always-slider .range-hit{display:block!important}body[data-controls=dials] .always-slider{height:38px!important;min-height:38px}
+
+.control-style-buttons{display:flex;gap:6px}.control-style-buttons button{flex:1;min-height:44px}
+
+.v03-glide-card{min-width:0}.v03-glide-card>button{width:100%;margin:8px 0;min-height:44px}.v03-glide-card>.glide-panel{margin:0}.effect-body>.instrument-panel{grid-column:1/-1}
+
+.user-presets{margin-top:12px}.user-presets>label{display:grid;gap:6px;margin:8px 0}.user-presets input,.user-presets select{width:100%;min-width:0;min-height:44px}.preset-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin-top:10px}.preset-actions button,.user-presets>button{min-height:44px;font-size:11px}.user-presets p{font-size:12px;line-height:1.4}.user-presets[aria-busy=true]{opacity:.75}
+
+body{color:var(--surface-ink,var(--ink))}.appearance .theme-buttons,.theme-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.theme-colours{display:grid;grid-template-columns:1fr;gap:2px}.appearance input[type=text]{width:100%;min-height:44px;font-size:16px;color:var(--ink);background:var(--cream);border:1px solid var(--line);padding:8px}.appearance>button{width:100%;margin-top:8px}.appearance button[aria-pressed=true],.control-style-buttons button[aria-pressed=true]{color:var(--cream);background:var(--ink)}
+body .range-control input::-webkit-slider-runnable-track{background:var(--slider,var(--ink))}body .range-control input::-webkit-slider-thumb{background:var(--slider,var(--accent))}body .range-control input::-moz-range-track,body .range-control input::-moz-range-thumb{background:var(--slider,var(--accent))}
+body .echo-modes [aria-pressed=true],body .reverb-types [aria-pressed=true],body .stereo-presets [aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+body .effect-body{background:var(--cream);color:var(--ink)}input[type=text]{font:inherit}
+body[data-controls=dials] .v02-slider>.glide-track{grid-column:1;grid-row:2;width:100%;height:auto!important;min-height:0;display:flex;justify-content:center;align-items:center}
+
+body[data-controls=dials] .v03-glide-track>.range-control{height:auto!important;min-height:0!important}
+/* Own the glide panel in both display modes; legacy absolute buttons must not overlap sliders. */
+body .v03-glide-card{display:flex;flex-direction:column;gap:8px;position:static}
+body .v03-glide-card>label{width:100%;padding-right:0!important}
+body .v03-glide-card>button{position:static!important;order:1;width:100%!important;min-height:44px;margin:0}
+body .v03-glide-card>.glide-panel{order:2;width:100%;margin:0}
+body .v03-glide-card>.glide-panel:not(.is-open){display:none}
+body .v03-glide-card>.glide-panel.is-open{display:block}
+body .v03-glide-card .glide-inner{overflow:visible}
+
+body[data-controls=sliders] .v03-glide-card{margin-block:10px}
+body[data-controls=sliders] .v03-glide-card .glide-inner .slider{grid-template-columns:1fr;gap:4px;padding:0}
+body[data-controls=sliders] .v03-glide-card .glide-inner .slider>*{grid-column:1;grid-row:auto;position:static}
+/* Keep enlarged slider hit targets inside the page at narrow widths. */
+.range-control>.range-hit{left:0!important;right:0!important;width:100%!important}
+
+/* One composition view toggle; zoomed view permits deliberate native panning. */
+.roll-tools{justify-content:flex-end}.roll-tools #fit{min-width:120px;min-height:44px}#fit[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#rollViewport[data-view=zoom]{overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}
+.key-opacity{display:grid;grid-template-columns:1fr 48px;align-items:center;gap:4px;font-size:12px}.key-opacity span{grid-column:1/-1}.key-opacity input{width:100%;min-height:44px}
+
+/* Four paired rows, using the existing master controls and the same native inputs. */
+body[data-controls=sliders] .master-controls>.control-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:8px;align-items:start}
+body[data-controls=sliders] .master-controls .control-grid>label,body[data-controls=sliders] .master-controls .control-grid>.v03-glide-card>label{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto 44px auto;gap:0 6px;margin:0;padding:0;min-width:0}
+body[data-controls=sliders] .master-controls label>span:first-child:not(.range-control),body[data-controls=sliders] .master-controls label>.control-name{grid-column:1;grid-row:1;font-size:11px;line-height:1.3}
+body[data-controls=sliders] .master-controls label>.range-control,body[data-controls=sliders] .master-controls label>.glide-track{grid-column:1/-1;grid-row:2;width:100%;min-width:0}
+body[data-controls=sliders] .master-controls label>output{grid-column:2;grid-row:1;font-size:10px;text-align:right;position:static}
+body[data-controls=sliders] .master-controls label>small{grid-column:1/-1;grid-row:3;font-size:10px;line-height:1.4;padding:0}
+body[data-controls=sliders] .master-controls .v03-glide-card{margin:0}
+@media(max-width:480px){body[data-controls=sliders] .master-controls>.control-grid{column-gap:18px;row-gap:10px}}
+
+/* V02 range markers remain the only endpoint controls in both styles. */
+body[data-controls=dials] .v03-glide-card .glide-track:has(.glide-markers:not([hidden])){display:block;height:56px!important;min-height:56px}
+body[data-controls=dials] .v03-glide-card .glide-track:has(.glide-markers:not([hidden]))>.range-control{display:block;height:56px!important;min-height:56px!important}
+body[data-controls=dials] .v03-glide-card .glide-track:has(.glide-markers:not([hidden])) .rotary{display:none!important}
+body[data-controls=dials] .v03-glide-card .glide-track:has(.glide-markers:not([hidden])) input{display:block!important;width:100%!important;height:56px!important;opacity:1;position:static}
+body .v03-glide-card .glide-markers{inset:0;z-index:3}
+body .v03-glide-card .glide-marker{min-width:32px;min-height:44px}
+body[data-controls=dials] .v03-glide-card .glide-marker::before{top:15px}
+body .v03-glide-card .glide-inner .slider{padding-top:0!important}
+
+body[data-controls=dials] .v03-glide-card .glide-track:not(:has(.glide-markers:not([hidden]))),body[data-controls=dials] .v03-glide-card .glide-track:not(:has(.glide-markers:not([hidden])))>.range-control{height:auto!important;min-height:0!important}
+
+/* Seven existing instruments: one row on desktop, generous four/three on phones. */
+.main-instruments h3{font-size:12px;font-weight:500;letter-spacing:.06em;margin:0 0 12px;text-transform:uppercase}
+.instrument-circles{display:flex;justify-content:center;gap:10px;align-items:flex-start}
+.instrument-option{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px}
+.instrument-option>span{font-size:11px;line-height:1.25;max-width:100px}
+.instrument-circles .instrument-circle{display:grid;place-items:center;width:76px;height:auto;min-height:0;max-width:100%;aspect-ratio:1;border-radius:50%;border:1px solid var(--accent,#a34422);padding:12px;background:transparent;color:var(--accent,#a34422)}
+.instrument-circle svg{width:100%;height:100%}.instrument-circles .instrument-circle[aria-pressed=true]{background:var(--accent,#a34422);color:var(--cream,#fff1da)}
+.instrument-circle:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.main-instruments .instrument-status{margin:12px 0 0;font-size:11px;text-align:center}
+@media(max-width:600px){.instrument-circles{flex-wrap:wrap;gap:12px 8px}.instrument-option{flex:0 0 calc(25% - 8px);max-width:90px}.instrument-circles .instrument-circle{width:64px;height:auto;padding:10px}.instrument-option>span{font-size:10px}}
+
+/* The piano roll shares the display toolbar; no intervening control strip. */
+.oscilloscope{margin-bottom:8px;padding:0;border-bottom:0}.oscilloscope .scope-title{padding:3px 6px}.oscilloscope .scope-plot{border-left:0;border-right:0}.roll-panel{border-top:1px solid var(--line)}
+.scope-title #fit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:44px;min-height:44px;width:44px;padding:4px;background:transparent;font-size:8px;font-weight:500}
+.scope-title #fit svg{width:23px;height:18px}.scope-title #fit[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+.scope-title #scopeToggle{min-width:44px;min-height:44px}.scope-title .scope-mode{font-size:0;gap:0}.scope-title .scope-mode select{width:90px;font-size:10px;min-height:44px}
+@media(max-width:350px){.scope-title .scope-mode select{width:72px}.scope-title{gap:4px}}
+
+/* Options stays with the identity; the existing controls retain their handlers. */
+body[data-layout=mobile] header #about{flex:0 0 auto;width:auto;min-height:44px;font-size:10px;background:transparent;margin:0 0 0 8px}
+.main-instruments{margin-top:0;margin-bottom:18px}.user-presets{margin-bottom:16px}
+@media(max-width:600px){header{display:grid;grid-template-columns:auto minmax(30px,1fr) auto;gap:4px 7px}header #about{grid-column:3;justify-self:end;margin:0;padding:5px 10px}.main-instruments{margin-top:2px}}
