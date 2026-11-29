@@ -1,0 +1,8 @@
+// Echo-only voices: source instruments, composition and exports stay unchanged.
+// Stable descriptors also key synthNote's existing per-context PeriodicWave cache.
+const choir=Object.freeze({name:'Choir',partials:Array.from({length:24},(_,i)=>1/(i+1)),vibrato:4.8,formants:[[700,3,1.6],[1200,4,1.1],[2600,5,.65]]});
+export const ECHO_INSTRUMENTS=Object.freeze({tape:{name:'TAPE STRINGS',source:18,gain:1,attack:.04},grand:{name:'GRAND — PARTIAL PREVIEW',source:12,gain:1,attack:.009},rhodes:{name:'RHODES-STYLE',source:13,gain:1,attack:.009},tonewheel:{name:'TONEWHEEL',source:14,gain:1,attack:.009},analogue:{name:'ANALOGUE WARM',source:15,gain:1,attack:.009},glass:{name:'ANALOGUE GLASS',source:16,gain:1,attack:.009},same:{name:'SAME'},flute:{name:'FLUTE',source:3,gain:.85,attack:.035},bells:{name:'BELLS',source:6,gain:.8,attack:.009},strings:{name:'STRINGS',source:4,gain:1.05,attack:.045},organ:{name:'ORGAN',source:2,gain:1.18,attack:.012},piano:{name:'PIANO',source:0,gain:1,attack:.009},choir:{name:'CHOIR',source:choir,gain:1.8,attack:.055},synth:{name:'SYNTH',source:7,gain:.75,attack:.012}});
+export const echoInstrument=value=>Object.hasOwn(ECHO_INSTRUMENTS,value)?value:'same';
+export function echoVoice(value,source,shape,pitch=60){const key=echoInstrument(value),p=ECHO_INSTRUMENTS[key];return key==='same'?{instrument:source,gain:1,shape}:{instrument:p.source,gain:p.gain*(key==='choir'?Math.max(.65,Math.min(1.4,2**((60-pitch)/30))):1),shape:{...shape,attack:p.attack}};}
+// Only the new instrument choice is persisted; no new project-save system.
+export function instrumentPreferences(raw={}){return {current:echoInstrument(raw?.current),presets:Object.fromEntries(['fracture','drift','dissolve'].map(k=>[k,echoInstrument(raw?.presets?.[k])]))};}
