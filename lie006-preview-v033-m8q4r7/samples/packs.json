@@ -1,0 +1,688 @@
+[
+  {
+    "id": "grand",
+    "name": "Grand Piano \u2014 partial preview",
+    "version": "0.2.0-preview",
+    "credit": "Salamander Grand Piano V3 \u2014 Alexander Holm; music2 mobile conversion",
+    "license": "CC BY 3.0",
+    "samples": [
+      {
+        "url": "samples/grand/A0v7.wav",
+        "root": 21,
+        "velocity": 42,
+        "bytes": 384044,
+        "sha256": "1822712e6f52a62f0b09f1ce328a605ba811daf9e35f8d888cba42d8f18a770d",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A0v13.wav",
+        "root": 21,
+        "velocity": 110,
+        "bytes": 384044,
+        "sha256": "3835b95293ab0fb2f17155f5f0788f60610e5b09a467663bafa424b15df7c3d4",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/C1v7.wav",
+        "root": 24,
+        "velocity": 42,
+        "bytes": 384044,
+        "sha256": "b8679bc1338dd244572df52e06bb888400d1d9048d10f4d005c86b13912d901b",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/C1v13.wav",
+        "root": 24,
+        "velocity": 110,
+        "bytes": 384044,
+        "sha256": "f6800cd7f1ba21a12f32903ffa97e15cda937edc572ec971c67581b02044a18e",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A1v7.wav",
+        "root": 33,
+        "velocity": 42,
+        "bytes": 384044,
+        "sha256": "335c49ca1e0f50df89d509db668569d30a18e86c7223e380481376baa4fe6c1f",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A1v13.wav",
+        "root": 33,
+        "velocity": 110,
+        "bytes": 384044,
+        "sha256": "0f07f7aea48b3fd9e537adf5c2bcad90453f8c6aa70dd2df21e8001651d8c653",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/C2v7.wav",
+        "root": 36,
+        "velocity": 42,
+        "bytes": 384044,
+        "sha256": "4b2c562006f54bf2e81ddf9c311a85b7d2ab5bf9df7330442f1c1ea102c65ef2",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/C2v13.wav",
+        "root": 36,
+        "velocity": 110,
+        "bytes": 384044,
+        "sha256": "199be0258c0374e38bdbf76b550c0838d1bff9d2c34d03c01a7ae4f1a27ed301",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A2v7.wav",
+        "root": 45,
+        "velocity": 42,
+        "bytes": 384044,
+        "sha256": "34415bddfcc3ed0ecd65de07bc40c3996659e3d599da864bb78ad4312c270e95",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A2v13.wav",
+        "root": 45,
+        "velocity": 110,
+        "bytes": 384044,
+        "sha256": "a45259e9dcb09d76dec22f4390a49c5d3ba213f51f6d899a5f7f6a3e9015d187",
+        "frames": 96000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A3v7.wav",
+        "root": 57,
+        "velocity": 42,
+        "bytes": 320044,
+        "sha256": "5c4e03fac264b0c41216d08863c8bad0e092a223b9baec4b10132101225142c7",
+        "frames": 80000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A3v13.wav",
+        "root": 57,
+        "velocity": 110,
+        "bytes": 320044,
+        "sha256": "b4e5b9f322854aabb6041babcd928a976f5d705c81f8c8abb47de6dabd1c8394",
+        "frames": 80000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A4v7.wav",
+        "root": 69,
+        "velocity": 42,
+        "bytes": 320044,
+        "sha256": "be9cc21e07b32da8f3b85f40a77b31f7670385d321db8b0f7e265e631a3c24ab",
+        "frames": 80000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A4v13.wav",
+        "root": 69,
+        "velocity": 110,
+        "bytes": 320044,
+        "sha256": "82cd71c43fa73af427240c5644333028fa0933a77d3157de67501e59b2c43cb8",
+        "frames": 80000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A5v7.wav",
+        "root": 81,
+        "velocity": 42,
+        "bytes": 204844,
+        "sha256": "69e6aa9e51aa135dff2620934f3cb97eaa414572a3e43b9c0ad87c75029dd292",
+        "frames": 51200,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A5v13.wav",
+        "root": 81,
+        "velocity": 110,
+        "bytes": 204844,
+        "sha256": "24658315cc59876a6e0a48462aa44a07b16fb47ebdc0239e579fcc2bb6efc91a",
+        "frames": 51200,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A6v7.wav",
+        "root": 93,
+        "velocity": 42,
+        "bytes": 128044,
+        "sha256": "a320f0f4136b5603f41726f67cac77002e791de604f28f1ec8ff0429f8b11a72",
+        "frames": 32000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A6v13.wav",
+        "root": 93,
+        "velocity": 110,
+        "bytes": 128044,
+        "sha256": "0715ff383798dc848a418a2400ecc8591c85f8c8d3f784b9e00e32cf6a145213",
+        "frames": 32000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A7v7.wav",
+        "root": 105,
+        "velocity": 42,
+        "bytes": 128044,
+        "sha256": "9286f428ac862452ce749609f14a3e0ca304f197587a1f564b5dc2414ff08a8a",
+        "frames": 32000,
+        "channels": 2,
+        "rate": 32000
+      },
+      {
+        "url": "samples/grand/A7v13.wav",
+        "root": 105,
+        "velocity": 110,
+        "bytes": 128044,
+        "sha256": "3d731cf1c851d93782c905511edc01e1b3b59756e34deec7b798794deb49dad7",
+        "frames": 32000,
+        "channels": 2,
+        "rate": 32000
+      }
+    ],
+    "partial": true,
+    "expectedSamples": 60,
+    "bytes": 6042480,
+    "decodedBytes": 12083200
+  },
+  {
+    "id": "rhodes",
+    "name": "Rhodes Electric Piano",
+    "version": "1.0.0",
+    "credit": "MDA ePiano \u2014 Paul Kellett (2008); sample mapping from Ricardo Wurmus LV2 port",
+    "license": "MIT (chosen dual-licence option)",
+    "samples": [
+      {
+        "url": "samples/rhodes/36-0.wav",
+        "root": 36,
+        "velocity": 30,
+        "bytes": 16998,
+        "sha256": "793d46adab95944e085d00585515303b57051f654ff2b9d5a0bcc6fabce756e5",
+        "frames": 8477,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.127375,
+          0.264875
+        ]
+      },
+      {
+        "url": "samples/rhodes/36-1.wav",
+        "root": 36,
+        "velocity": 65,
+        "bytes": 15588,
+        "sha256": "8a09c0c0a888a30cc19f65f0ff645f8209469b85c07c847217726c07b61f3f5d",
+        "frames": 7772,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.089625,
+          0.24284375
+        ]
+      },
+      {
+        "url": "samples/rhodes/36-2.wav",
+        "root": 36,
+        "velocity": 110,
+        "bytes": 36678,
+        "sha256": "40a54593a6f740b5dbdd6e562c3f76ee98088d7933ba89fd4dbe7a87fcb4ac37",
+        "frames": 18317,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.3724375,
+          0.572375
+        ]
+      },
+      {
+        "url": "samples/rhodes/43-0.wav",
+        "root": 43,
+        "velocity": 30,
+        "bytes": 13682,
+        "sha256": "8e35125c0b380274cd5ed4419451fed2496fb5f69b2b1db3085e43f75b807a9d",
+        "frames": 6819,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.09,
+          0.2130625
+        ]
+      },
+      {
+        "url": "samples/rhodes/43-1.wav",
+        "root": 43,
+        "velocity": 65,
+        "bytes": 8796,
+        "sha256": "dc4f2893c42e94f5865c3c6221892088e6b67889f7298e3e1840514e38317bcf",
+        "frames": 4376,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.0856875,
+          0.13671875
+        ]
+      },
+      {
+        "url": "samples/rhodes/43-2.wav",
+        "root": 43,
+        "velocity": 110,
+        "bytes": 38946,
+        "sha256": "740dcd28330c53164b6d678775df1e3d43c19057f6b781cb8d56bc743cee548f",
+        "frames": 19451,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.44390625,
+          0.6078125
+        ]
+      },
+      {
+        "url": "samples/rhodes/48-0.wav",
+        "root": 48,
+        "velocity": 30,
+        "bytes": 15416,
+        "sha256": "2fb677c2af921e802991ea596e0168fe2618d20361482dc9272370de3ca315e8",
+        "frames": 7686,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.148375,
+          0.24015625
+        ]
+      },
+      {
+        "url": "samples/rhodes/48-1.wav",
+        "root": 48,
+        "velocity": 65,
+        "bytes": 11502,
+        "sha256": "e6a4dd7cf2da4849e8a7d433ad482a9c977772765758e6fe6eef97c43ef54fe5",
+        "frames": 5729,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.11015625,
+          0.179
+        ]
+      },
+      {
+        "url": "samples/rhodes/48-2.wav",
+        "root": 48,
+        "velocity": 110,
+        "bytes": 43566,
+        "sha256": "080146d0e73bfe24b00109a16129bb4a3472aa275cdd2c4ad221065b4006f877",
+        "frames": 21761,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.481,
+          0.68
+        ]
+      },
+      {
+        "url": "samples/rhodes/55-0.wav",
+        "root": 55,
+        "velocity": 30,
+        "bytes": 31864,
+        "sha256": "b99370059bd73a03cb8f292fcf9a4c412dd50c10c630ae062c1277a3bd7888c0",
+        "frames": 15910,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.17053125,
+          0.49715625
+        ]
+      },
+      {
+        "url": "samples/rhodes/55-1.wav",
+        "root": 55,
+        "velocity": 65,
+        "bytes": 22772,
+        "sha256": "f9290ee7caffb45229e8aaca2222d91d07df3201eccb6423d85b85299bf1c98d",
+        "frames": 11364,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.1920625,
+          0.35509375
+        ]
+      },
+      {
+        "url": "samples/rhodes/55-2.wav",
+        "root": 55,
+        "velocity": 110,
+        "bytes": 32948,
+        "sha256": "d0b115618829c2acf8da03e22a69138f107a59674ef4e8564899cbb3f72be367",
+        "frames": 16452,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.41725,
+          0.51409375
+        ]
+      },
+      {
+        "url": "samples/rhodes/60-0.wav",
+        "root": 60,
+        "velocity": 30,
+        "bytes": 17544,
+        "sha256": "cda494602e75a4053a0ea6108ab897b31445ceac1d8266ce215356215bb559ef",
+        "frames": 8750,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.13953125,
+          0.27340625
+        ]
+      },
+      {
+        "url": "samples/rhodes/60-1.wav",
+        "root": 60,
+        "velocity": 65,
+        "bytes": 40532,
+        "sha256": "afe1ca85fbc7b61b6fa8e80da748ac18f78a28c5e2b33770f0e571a300861d74",
+        "frames": 20244,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.51021875,
+          0.63259375
+        ]
+      },
+      {
+        "url": "samples/rhodes/60-2.wav",
+        "root": 60,
+        "velocity": 110,
+        "bytes": 39298,
+        "sha256": "990ca77d10555a37261512036e7a0e5e92a86a0e9ec32c539c53b784d2c0bca0",
+        "frames": 19627,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.52153125,
+          0.6133125
+        ]
+      },
+      {
+        "url": "samples/rhodes/67-0.wav",
+        "root": 67,
+        "velocity": 30,
+        "bytes": 23772,
+        "sha256": "83c22d62074573249924eff2aa5ffda9a14ae91f7ef0b2e3da37cb15d4376d50",
+        "frames": 11864,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.22284375,
+          0.37071875
+        ]
+      },
+      {
+        "url": "samples/rhodes/67-1.wav",
+        "root": 67,
+        "velocity": 65,
+        "bytes": 28838,
+        "sha256": "41121d674f9254e8f57ceecae7e12cea3f6bb15da98e8f0480e554183c8b10de",
+        "frames": 14397,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.30196875,
+          0.449875
+        ]
+      },
+      {
+        "url": "samples/rhodes/67-2.wav",
+        "root": 67,
+        "velocity": 110,
+        "bytes": 29656,
+        "sha256": "4b0fad2f1c4cac5bdc1351be6f52ce4b4bfe9fe17a4e69931b018aa1eec6ddff",
+        "frames": 14806,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.39125,
+          0.46265625
+        ]
+      },
+      {
+        "url": "samples/rhodes/72-0.wav",
+        "root": 72,
+        "velocity": 30,
+        "bytes": 28464,
+        "sha256": "4590b032f6d3494721b29bfbb7527fdca285f7fd024f31ebff00cdd35f62cfa9",
+        "frames": 14210,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.31596875,
+          0.44403125
+        ]
+      },
+      {
+        "url": "samples/rhodes/72-1.wav",
+        "root": 72,
+        "velocity": 65,
+        "bytes": 34596,
+        "sha256": "3747245b9e4186ac154739f5869b35ae8ab3c0b93b5f2e7ea9b45b11a6281c05",
+        "frames": 17276,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.41175,
+          0.53984375
+        ]
+      },
+      {
+        "url": "samples/rhodes/72-2.wav",
+        "root": 72,
+        "velocity": 110,
+        "bytes": 33980,
+        "sha256": "98b5c0e5f2142e1c818af7e0d5b87c725b293c2c3858fbea97987f16cb9f6247",
+        "frames": 16968,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.4174375,
+          0.53021875
+        ]
+      },
+      {
+        "url": "samples/rhodes/79-0.wav",
+        "root": 79,
+        "velocity": 30,
+        "bytes": 23086,
+        "sha256": "151e956c0a2cbfff9bf2d10cf9ec552e73f65f83f951b54355748e27ef80c9a3",
+        "frames": 11521,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.2835625,
+          0.36
+        ]
+      },
+      {
+        "url": "samples/rhodes/79-1.wav",
+        "root": 79,
+        "velocity": 65,
+        "bytes": 37624,
+        "sha256": "7982500c53d59892c9f208cc06f4d5cbfb18d8ad42f499261102cbcb1d35d76f",
+        "frames": 18790,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.39096875,
+          0.58715625
+        ]
+      },
+      {
+        "url": "samples/rhodes/79-2.wav",
+        "root": 79,
+        "velocity": 110,
+        "bytes": 35312,
+        "sha256": "1f981ebac82c2e7a30b08bd86758232aba930074678b72cd0afd97a3a9968e78",
+        "frames": 17634,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.4796875,
+          0.55103125
+        ]
+      },
+      {
+        "url": "samples/rhodes/84-0.wav",
+        "root": 84,
+        "velocity": 30,
+        "bytes": 37422,
+        "sha256": "23519706741802512d5c10517b8b58d6a7dafebc31af90e4beacbefd59db765d",
+        "frames": 18689,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.49996875,
+          0.584
+        ]
+      },
+      {
+        "url": "samples/rhodes/84-1.wav",
+        "root": 84,
+        "velocity": 65,
+        "bytes": 33616,
+        "sha256": "a7c6da2bdcbdc98d613fba82ca30053ea232c75e51a07b617a9d230d9205b874",
+        "frames": 16786,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.38796875,
+          0.52453125
+        ]
+      },
+      {
+        "url": "samples/rhodes/84-2.wav",
+        "root": 84,
+        "velocity": 110,
+        "bytes": 36016,
+        "sha256": "37534b17f6379b93d681f645be1d3077a8375c9613a8ad85d599e9eedee3b837",
+        "frames": 17986,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.39875,
+          0.56203125
+        ]
+      },
+      {
+        "url": "samples/rhodes/91-0.wav",
+        "root": 91,
+        "velocity": 30,
+        "bytes": 19466,
+        "sha256": "9986546eb5aabe47d45842e8b5e56de3c65656015cee7fe4239854c43a3833d3",
+        "frames": 9711,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.21559375,
+          0.3034375
+        ]
+      },
+      {
+        "url": "samples/rhodes/91-1.wav",
+        "root": 91,
+        "velocity": 65,
+        "bytes": 19466,
+        "sha256": "9986546eb5aabe47d45842e8b5e56de3c65656015cee7fe4239854c43a3833d3",
+        "frames": 9711,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.21559375,
+          0.3034375
+        ]
+      },
+      {
+        "url": "samples/rhodes/91-2.wav",
+        "root": 91,
+        "velocity": 110,
+        "bytes": 25390,
+        "sha256": "26e21491191073b78944dce0c88317d46b5646c3199155434afd5cd5c9087c46",
+        "frames": 12673,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.2546875,
+          0.396
+        ]
+      },
+      {
+        "url": "samples/rhodes/96-0.wav",
+        "root": 96,
+        "velocity": 30,
+        "bytes": 16926,
+        "sha256": "dfbe12b5d2872b06dde34a046c79eda91df4b4c36e2a914cc45925fa5d3ca66a",
+        "frames": 8441,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.1916875,
+          0.26375
+        ]
+      },
+      {
+        "url": "samples/rhodes/96-1.wav",
+        "root": 96,
+        "velocity": 65,
+        "bytes": 16926,
+        "sha256": "dfbe12b5d2872b06dde34a046c79eda91df4b4c36e2a914cc45925fa5d3ca66a",
+        "frames": 8441,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.1916875,
+          0.26375
+        ]
+      },
+      {
+        "url": "samples/rhodes/96-2.wav",
+        "root": 96,
+        "velocity": 110,
+        "bytes": 15888,
+        "sha256": "e49a599fd5b00c14a5d370cdbbf8ae15e76ab587cdcd9cab396a958549a1ecf1",
+        "frames": 7922,
+        "channels": 1,
+        "rate": 32000,
+        "loop": [
+          0.17975,
+          0.24753125
+        ]
+      }
+    ],
+    "bytes": 882574,
+    "decodedBytes": 1762244
+  }
+]
