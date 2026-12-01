@@ -1,4 +1,4 @@
-/* THUMBDRIVE Racer V0.2.4 touch repair 1 — preserved Playground engine */
+/* THUMBDRIVE Racer V0.2.4 touch + photo repair 2 — preserved Playground engine */
 (()=>{
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TAU=Math.PI*2;
@@ -1633,13 +1633,17 @@ class PGView{
   const Q=globalThis.THREE,s=this.plan.settings,epoch=this.epoch;if(!force&&this.streamPosition&&Math.hypot(car.x-this.streamPosition.x,car.z-this.streamPosition.z,this.plan.explore?car.y-this.streamPosition.y:0)<30)return;
   this.loading=true;this.streamPosition={x:car.x,y:car.y,z:car.z};
   try{
-   const candidates=pgCandidates(this.plan,car,s.drawDistance+this.plan.cell*.4),unique=Math.min((this.plan.explore||this.plan.racer)?((navigator.maxTouchPoints||0)>0?12:24):Infinity,new Set(candidates.map(({o})=>o.photoId)).size),budget=Math.min(96,Math.max(32,(navigator.deviceMemory||8)*8))*1048576,fit=Math.sqrt((budget-8*1048576)/Math.max(1,unique)/((s.photoBlur||s.smearSoftness>0)?32/3:16/3)),side=Math.max(64,Math.min(this.photos.length>250?256:this.photos.length>100?384:512,2**Math.floor(Math.log2(fit)))),needed=new Map();let estimated=0;
+   const candidates=pgCandidates(this.plan,car,s.drawDistance+this.plan.cell*.4),mobile=(navigator.maxTouchPoints||0)>0;
+   // Racer must never swap visible photographs for solid materials as the nearest
+   // twelve change. Fit every image at a stable resolution, reserving 8 MiB for
+   // cockpit/vehicle/ground/sky, and stream only the images currently needed.
+   const unique=this.plan.racer?this.photos.length:Math.min(this.plan.explore?(mobile?12:24):Infinity,new Set(candidates.map(({o})=>o.photoId)).size),budget=(this.plan.racer&&mobile?32:Math.min(96,Math.max(32,(navigator.deviceMemory||8)*8)))*1048576,fit=Math.sqrt((budget-8*1048576)/Math.max(1,unique)/((s.photoBlur||s.smearSoftness>0)?32/3:16/3)),side=Math.max(this.plan.racer?16:64,Math.min(this.photos.length>250?256:this.photos.length>100?384:512,2**Math.floor(Math.log2(fit)))),needed=new Map();let estimated=0;
    const addPhoto=(photo,size)=>{if(!photo)return false;const old=needed.get(photo.id);if(old&&old.size>=size)return true;const cost=(size*size-(old?.size||0)**2+((s.photoBlur||s.smearSoftness>0)?Math.min(size,96)**2-Math.min(old?.size||0,96)**2:0))*16/3;if(estimated+cost>budget)return false;needed.set(photo.id,{photo,size});estimated+=cost;return true;};
    const vehiclePhoto=this.photos.find(p=>p.id===s.vehiclePhoto)||this.photos[0],dashboardPhoto=this.photos.find(p=>p.id===s.dashboardPhoto)||this.photos[0],groundPhoto=this.photos.find(p=>p.id===s.groundPhoto)||this.photos[0],skyPhoto=this.photos.find(p=>p.id===s.skyPhoto)||this.photos[0];
    addPhoto(vehiclePhoto,512);if(s.dashboardPhotoEnabled)addPhoto(dashboardPhoto,512);if(s.groundTreatment==='photo')addPhoto(groundPhoto,512);if(s.skyMode==='photo')addPhoto(skyPhoto,512);
-   if((this.plan.racer&&s.racerTreatment!=='world')||(this.plan.explore&&s.exploreTokens==='photo'))for(const t of this.plan.collectibles)if(Math.hypot(t.x-car.x,t.y-car.y,t.z-car.z)<s.drawDistance+40)addPhoto(this.photos[t.index],256);
+   if((this.plan.racer&&s.racerTreatment!=='world')||(this.plan.explore&&s.exploreTokens==='photo'))for(const t of this.plan.collectibles)if(this.plan.racer?Math.abs(t.z-car.z)<s.drawDistance+40:Math.hypot(t.x-car.x,t.y-car.y,t.z-car.z)<s.drawDistance+40)addPhoto(this.photos[t.index],this.plan.racer?side:256);
    const photoLimit=(navigator.maxTouchPoints||0)>0?12:24,architecturePhotos=new Set(candidates.filter(({o})=>o.material==='photo').map(({o})=>o.photoId).filter((id,i,all)=>all.indexOf(id)===i).slice(0,photoLimit));
-   const wanted=[],extras=[],architecture=[];for(const {o,d}of candidates){const previous=this.groups.get(o.id),near=d<(previous?.userData.lod==='near'?520:440),lod=near?'near':'far',resolution=near?side:Math.min(128,side),photo=this.photos[o.index];if(o.architecture&&o.material!=='photo'){architecture.push(o);continue;}if((this.plan.explore||this.plan.racer)&&o.architecture){if(architecturePhotos.has(o.photoId))addPhoto(photo,resolution);architecture.push(o);continue;}if(!addPhoto(photo,resolution))continue;if(o.architecture){architecture.push(o);continue;}
+   const wanted=[],extras=[],architecture=[];for(const {o,d}of candidates){const previous=this.groups.get(o.id),near=d<(previous?.userData.lod==='near'?520:440),lod=near?'near':'far',resolution=near||this.plan.racer?side:Math.min(128,side),photo=this.photos[o.index];if(o.architecture&&o.material!=='photo'){architecture.push(o);continue;}if((this.plan.explore||this.plan.racer)&&o.architecture){if(this.plan.racer||architecturePhotos.has(o.photoId))addPhoto(photo,resolution);architecture.push(o);continue;}if(!addPhoto(photo,resolution))continue;if(o.architecture){architecture.push(o);continue;}
     if(o.decorative&&!o.courseStructure){extras.push(o);continue;}if(o.kind==='tower')for(let i=1;i<4;i++)addPhoto(this.photos[(o.index+i)%this.photos.length],resolution);wanted.push({o,lod});
    }
    const loaded=new Map(),queue=[...needed.values()];await Promise.all(Array.from({length:Math.min(4,queue.length)},async()=>{while(queue.length){const {photo,size}=queue.shift(),entry=await this.bank.get(photo,size,s.softness,s.photoBlur||s.smearSoftness>0);loaded.set(photo.id,entry);}}));if(epoch!==this.epoch)return;
