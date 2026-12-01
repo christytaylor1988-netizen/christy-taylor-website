@@ -1738,7 +1738,7 @@ function pgApplySettings(keys){
  if(pgState.settings.environmentMode==='megastructure'){if(keys.length===1&&keys[0]==='explorePreset')pgState.settings=pgExplorePreset(pgState.settings,pgState.settings.explorePreset);if(keys.length===1&&keys[0]==='explorePalette')pgState.settings=pgExplorePalette(pgState.settings,pgState.photos);if(keys.length===1&&['exploreColour','exploreColour2','exploreWire','exploreAccent'].includes(keys[0]))pgState.settings.explorePalette='custom';}
 
  if(pgState.settings.environmentMode==='racer-course'){if(keys.length===1&&keys[0]==='racerPalette')pgState.settings=pgRacerPalette(pgState.settings);else if(keys.some(k=>['racerColour','racerColour2','racerWire','racerAccent','skyColour','groundColour'].includes(k))&&keys.length===1)pgState.settings.racerPalette='custom';}
- if(keys.length===1&&keys[0]==='environmentMode'&&pgState.settings.environmentMode==='megastructure')pgState.settings=pgExploreInitial(pgState.settings);
+ if(keys.length===1&&keys[0]==='environmentMode'&&pgState.settings.environmentMode==='megastructure')pgState.settings=pgExplorePreset(pgExploreInitial(pgState.settings),pgState.settings.explorePreset);
  if(keys.length===1&&keys[0]==='environmentMode'&&pgState.settings.environmentMode==='racer-course')pgState.settings=pgRacerInitial(pgState.settings);
  if(keys.length===1&&(keys[0]==='architecturePreset'||keys[0]==='environmentMode'&&pgState.settings.environmentMode==='architecture'))pgState.settings=pgArchitecturePreset(pgState.settings,pgState.settings.architecturePreset);
 
