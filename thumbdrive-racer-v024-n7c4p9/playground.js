@@ -1,4 +1,4 @@
-/* THUMBDRIVE Racer V0.2.4 — preserved Playground engine */
+/* THUMBDRIVE Racer V0.2.4 touch repair 1 — preserved Playground engine */
 (()=>{
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TAU=Math.PI*2;
@@ -1835,8 +1835,8 @@ class PGRacerSession{
 function pgRacerBestKey(){return'thumbdrive-racer-best-v023:'+pgWorld.signature;}
 function pgRacerRememberBest(){try{pgSession.best=Math.max(pgSession.best,pgSession.score);localStorage.setItem(pgRacerBestKey(),String(pgSession.best));}catch{}}
 function pgRacerPanel(){document.body.classList.toggle('race-active',!!pgWorld?.racer&&pgSession.status==='running'&&!pgState.paused&&!pgView.development);const panel=pg$('racer-panel');if(!pgWorld?.racer){panel.hidden=true;pg$('racer-reveal').hidden=true;return;}panel.hidden=pgSession.status==='running'||pgView.development||pgState.paused||!pg$('photo-panel').hidden;pg$('racer-title').textContent=pgSession.status==='ready'?'THUMBDRIVE RACER':pgSession.status==='crashed'?'TRY ANOTHER LINE.':'COURSE COMPLETE.';pg$('racer-description').textContent=pgSession.status==='ready'?(pgState.settings.racerTreatment==='world'?'Steer through photographs. Collect glowing tokens. Keep flying.':'Steer through openings. Collect photographs. Keep flying.'):`${pgSession.score} POINTS · BEST ${pgSession.best}`;pg$('racer-go').textContent=pgSession.status==='ready'?'RACE':'RACE AGAIN';const album=pg$('racer-album');album.replaceChildren();if(pgSession.status!=='ready')for(const id of pgSession.album){const p=pgState.photos.find(p=>p.id===id);if(!p)continue;const img=document.createElement('img');img.src=p.thumb||p.data;img.alt=p.name;album.append(img);}}
-function pgRacerRestart(){if(!pgWorld?.racer||pgState.busy)return;pgCar=pgNewCar(pgWorld);pgRacerPrevious=null;pgState.time=0;pgAccumulator=0;pgState.keys={};pgState.touch=null;pgEnsureRacerCourse(pgWorld,0);pgSession=new PGRacerSession(pgWorld);try{pgSession.best=Number(localStorage.getItem(pgRacerBestKey()))||0;}catch{}pgSession.start();pgState.paused=false;pgView.development=false;pgView.orbit=pgView.tilt=0;pgView.zoom=1;pgView.trail.clear();pgView.camera.position.set(pgCar.x,pgCar.y+3,pgCar.z-10);pg$('options-panel').hidden=pg$('pause-panel').hidden=true;pg$('racer-reveal').hidden=true;pgAudio.unlock();pgRacerPanel();pgView.stream(pgCar,true).catch(pgFail);}
-function pgRacerBegin(){try{pgSession.best=Number(localStorage.getItem(pgRacerBestKey()))||0;}catch{}pg$('help').innerHTML='← / → OR A / F — STEER · SPACE / SHIFT — BRAKE · R — RESTART<br><span>W / S — OPTIONAL HEIGHT · D — OPTIONS · Esc — PAUSE</span>';if(pgMobileProfile)pg$('help').textContent=pgState.settings.racerTouchBrake?'DRAG TO STEER · DOWN TO BRAKE':'DRAG LEFT / RIGHT TO STEER';pg$('resume').textContent='RESUME';pg$('racer-photos').onclick=()=>pg$('photos-button').click();pg$('racer-options').onclick=()=>pgDevelopment(true);pg$('racer-go').onclick=pgRacerRestart;pgRacerPanel();}
+function pgRacerRestart(){if(!pgWorld?.racer||pgState.busy)return;pgRacerInput?.reset();pgCar=pgNewCar(pgWorld);pgRacerPrevious=null;pgState.time=0;pgAccumulator=0;pgState.keys={};pgState.touch=null;pgEnsureRacerCourse(pgWorld,0);pgSession=new PGRacerSession(pgWorld);try{pgSession.best=Number(localStorage.getItem(pgRacerBestKey()))||0;}catch{}pgSession.start();pgState.paused=false;pgState.pauseReason=null;pg$('pause-button').textContent='Ⅱ';pgView.development=false;pgView.orbit=pgView.tilt=0;pgView.zoom=1;pgView.trail.clear();pgView.camera.position.set(pgCar.x,pgCar.y+3,pgCar.z-10);pg$('options-panel').hidden=pg$('pause-panel').hidden=true;pg$('racer-reveal').hidden=true;pgAudio.unlock();pgRacerPanel();pgView.stream(pgCar,true).catch(pgFail);}
+function pgRacerBegin(){try{pgSession.best=Number(localStorage.getItem(pgRacerBestKey()))||0;}catch{}pg$('help').innerHTML='← / → OR A / F — STEER · SPACE / SHIFT — BRAKE · R — RESTART<br><span>W / S — OPTIONAL HEIGHT · D — OPTIONS · Esc — PAUSE</span>';if(pgMobileProfile)pg$('help').textContent=pgState.settings.racerTouchBrake?'DRAG TO STEER · DOWN TO BRAKE':'HOLD & DRAG TO STEER · LIFT TO CENTRE';pg$('resume').textContent='RESUME';pg$('racer-photos').onclick=()=>pg$('photos-button').click();pg$('racer-options').onclick=()=>pgDevelopment(true);pg$('racer-go').onclick=pgRacerRestart;pgRacerPanel();}
 function pgRacerStep(input,dt){if(pgSession.status!=='running')return;pgState.time+=dt;for(const event of pgSession.step(pgCar,input,dt)){if(event.type==='photo'){pgChime('photo');const box=pg$('racer-reveal');box.hidden=false;pg$('racer-reward').textContent='+'+event.reward+(pgSession.streak>1?' · '+pgSession.streak+' IN A ROW':'');const photo=pgState.photos.find(p=>p.id===event.token.photoId),img=pg$('racer-photo');img.hidden=pgState.settings.racerTreatment==='world';img.src=photo?.thumb||photo?.data||'';img.alt=photo?.name||'';pgSession.revealUntil=pgState.time+1.2;}else if(event.type==='crash'||event.type==='complete'){pgChime(event.type);pgRacerRememberBest();pgRacerPanel();}}if(pgState.time>(pgSession.revealUntil||0))pg$('racer-reveal').hidden=true;}
 
 
@@ -2007,17 +2007,98 @@ function pgSetupSaving(){
  pg$('configurations').onchange=e=>{if(e.target.value==='')return;const config=pgConfigurations()[Number(e.target.value)];if(!config)return;pgRecordSettings();pgState.settings=pgNormalise(config.settings);pgApplySettings(Object.keys(pgState.settings));pgRefreshOptions();pg$('configuration-name').value=config.name;};pgRefreshConfigurations();
 }
 
+// Keep Safari's native touch stream authoritative. Pointer capture is useful for
+// mouse/pen, but touchcancel, capture loss and a visible-page blur are not PAUSE.
+function pgBindRacerInput({canvas,pauseButton,state,isRacer,active,pause,unlock,viewport,pointerSteering=()=>true,win=window,doc=document}){
+ const cancel=e=>{if(e.cancelable!==false)e.preventDefault?.();};
+ let nativeTouchSeen=false,lastNativeTouch=0,tap=null,validTap=false;
+ const reset=()=>{
+  const t=state.touch;state.touch=null;
+  if(t?.source==='pointer')try{if(canvas.hasPointerCapture?.(t.id))canvas.releasePointerCapture(t.id);}catch{}
+ };
+ const begin=(source,id,x,y)=>{state.touch={source,id,x,y,steer:0,vertical:0,brake:false};unlock();};
+ const move=(x,y)=>{
+  const t=state.touch;if(!t)return;
+  const {width,height}=viewport(),radius=Math.max(65,Math.min(width,height)*.23),delta=t.x-x;
+  t.steer=Math.max(-1,Math.min(1,delta/radius));
+  // Slide the thumb's anchor after saturation, so reversing never requires
+  // retracing a long swipe. Lifting the thumb simply returns steering to zero.
+  if(Math.abs(delta)>radius)t.x=x+t.steer*radius;
+  t.brake=!!state.settings.racerTouchBrake&&y-t.y>55;
+ };
+ const points=e=>Array.from(e.changedTouches||[]);
+ canvas.addEventListener('touchstart',e=>{
+  if(!active())return;
+  cancel(e);nativeTouchSeen=true;lastNativeTouch=Date.now();
+  if(state.touch?.source==='touch')return;
+  const t=points(e)[0];if(!t)return;
+  reset();begin('touch',t.identifier,t.clientX,t.clientY);
+ },{passive:false});
+ canvas.addEventListener('touchmove',e=>{
+  if(!active()||state.touch?.source!=='touch')return;
+  cancel(e);lastNativeTouch=Date.now();
+  const t=points(e).find(t=>t.identifier===state.touch.id);if(t)move(t.clientX,t.clientY);
+ },{passive:false});
+ const touchEnd=e=>{
+  if(!isRacer()||state.touch?.source!=='touch')return;
+  cancel(e);lastNativeTouch=Date.now();
+  const id=state.touch.id;
+  if(points(e).some(t=>t.identifier===id)||e.type==='touchcancel'&&!Array.from(e.touches||[]).some(t=>t.identifier===id))reset();
+ };
+ canvas.addEventListener('touchend',touchEnd,{passive:false});
+ canvas.addEventListener('touchcancel',touchEnd,{passive:false});
+ canvas.addEventListener('pointerdown',e=>{
+  if(!active()||e.pointerType!=='touch'&&!pointerSteering()||nativeTouchSeen&&(e.pointerType==='touch'||e.pointerType==='mouse'&&Date.now()-lastNativeTouch<800))return;
+  if(e.button!==undefined&&e.button!==0||state.touch)return;
+  cancel(e);begin('pointer',e.pointerId,e.clientX,e.clientY);
+  try{canvas.setPointerCapture(e.pointerId);}catch{} // Window listeners retain the drag if capture fails.
+  if(e.pointerType!=='touch')canvas.focus({preventScroll:true});
+ },{passive:false});
+ const pointerMove=e=>{
+  if(!active()||state.touch?.source!=='pointer'||state.touch.id!==e.pointerId)return;
+  cancel(e);move(e.clientX,e.clientY);
+ };
+ const pointerEnd=e=>{if(isRacer()&&state.touch?.source==='pointer'&&state.touch.id===e.pointerId)reset();};
+ for(const target of [canvas,win]){
+  target.addEventListener('pointermove',pointerMove,{passive:false});
+  target.addEventListener('pointerup',pointerEnd);
+  target.addEventListener('pointercancel',pointerEnd);
+ }
+ canvas.addEventListener('lostpointercapture',pointerEnd);
+ for(const type of ['gesturestart','gesturechange','gestureend','contextmenu','selectstart'])canvas.addEventListener(type,e=>{if(active())cancel(e);},{passive:false});
+
+ // A release/compatibility click following a swipe must not become a PAUSE tap.
+ pauseButton.addEventListener('pointerdown',e=>{validTap=false;tap={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};});
+ pauseButton.addEventListener('pointermove',e=>{if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>12)tap.moved=true;});
+ pauseButton.addEventListener('pointerup',e=>{validTap=!!tap&&tap.id===e.pointerId&&!tap.moved&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=12;tap=null;});
+ for(const type of ['pointercancel','pointerleave'])pauseButton.addEventListener(type,()=>{tap=null;validTap=false;});
+ pauseButton.onclick=e=>{
+  if(isRacer()&&(e.detail>0||e.pointerType)&&!validTap){cancel(e);return;}
+  validTap=false;reset();pause(!state.paused,'manual');
+ };
+ const interrupt=reason=>{
+  if(!isRacer())return;
+  const running=active();state.keys={};reset();
+  if(running)pause(true,reason);
+ };
+ win.addEventListener('blur',()=>{if(isRacer()){state.keys={};if(doc.hidden)interrupt('page-hidden');}});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)interrupt('page-hidden');});
+ win.addEventListener('pagehide',()=>interrupt('page-hidden'));
+ doc.addEventListener('freeze',()=>interrupt('browser-suspended'));
+ return{reset};
+}
+
 
 const pgMobileProfile=(globalThis.innerWidth||1200)<650||(navigator.maxTouchPoints||0)>0&&Math.min(globalThis.innerWidth||1200,globalThis.innerHeight||900)<800;
 const pg$=id=>document.getElementById(id),pgState={photos:[],settings:pgRacerInitial(PG_DEFAULTS),paused:false,busy:false,time:0,keys:{},demo:true},pgAudio=new VehicleAudio(),pgRacerAudio=new PGRacerAudio(pgAudio);
-let pgView,pgCar,pgWorld,lastPGTime=0,pgAccumulator=0,pgNoticeTimeout,pgRacerPrevious=null;
+let pgView,pgCar,pgWorld,lastPGTime=0,pgAccumulator=0,pgNoticeTimeout,pgRacerPrevious=null,pgRacerInput=null;
 function pgNotice(text,error=false,duration=6000){clearTimeout(pgNoticeTimeout);pg$('notice').textContent=text;pg$('notice').classList.toggle('error',error);if(duration)pgNoticeTimeout=setTimeout(()=>pg$('notice').textContent='',duration);}
 function pgFail(e){console.error(e);pgNotice(e.message||String(e),true,0);}
 async function pgBusy(label,fn){if(pgState.busy)return;pgState.busy=true;pg$('busy-label').textContent=label;pg$('busy-panel').hidden=false;pgState.keys={};await new Promise(r=>setTimeout(r,0));try{return await fn();}catch(e){pgFail(e);}finally{pgState.busy=false;pg$('busy-panel').hidden=true;if(typeof pgQueuedRebuild!=='undefined'&&pgQueuedRebuild){pgQueuedRebuild=false;setTimeout(()=>pgBusy('Applying your latest settings…',pgGenerate),0);}}}
 async function pgGenerate(){if(pgState.settings.environmentMode==='megastructure'&&pgState.settings.explorePalette==='photographs'){await pgExploreSamplePhotos(pgState.photos);pgState.settings=pgExplorePalette(pgState.settings,pgState.photos);}pgWorld=pgPlan(pgState.photos,pgState.settings);pgCar=pgNewCar(pgWorld);pgRacerPrevious=null;pgAccumulator=0;pgState.time=0;if(typeof PGSession!=='undefined'){pgSession=pgWorld.racer?new PGRacerSession(pgWorld):pgWorld.explore?new PGExploreSession(pgWorld):new PGSession(pgWorld);pgView.decorate=pgDecorateToken;pgView.animate=pgAnimateTokens;}await pgView.setWorld(pgWorld,pgState.photos);pgView.camera.position.set(pgCar.x,pgCar.y+10,pgCar.z-20);if(pgView.development&&pgWorld.settings.smartPreview)await pgView.stream(pgView.previewPosition(pgCar),true);if(typeof pgStartSession==='function')pgStartSession();pg$('edition-label').textContent=pgWorld.racer?'RACER / LIE017':pgWorld.explore?'EXPLORE / LIE017':'EXPERIMENTAL PLAYGROUND / LIE017';pgRenderPhotos();if(typeof pgRefreshOptions==='function')pgRefreshOptions();}
 function pgRenderPhotos(){pg$('photo-summary').textContent=pgState.photos.length+' photographs · '+(pgState.photos.reduce((a,p)=>a+p.data.length*.75,0)/1048576).toFixed(1)+' MB saved images'+(pgWorld?.architecture?' · '+(pgWorld.usedPhotos??pgState.photos.length)+' used in this composition':'');pg$('photo-grid').replaceChildren();for(const photo of pgState.photos){const f=document.createElement('figure'),img=document.createElement('img'),b=document.createElement('button');img.src=photo.thumb||photo.data;img.loading='lazy';img.decoding='async';img.alt=photo.name;b.textContent='×';b.setAttribute('aria-label','Remove '+photo.name);b.onclick=()=>{if(pgState.photos.length===1)return pgNotice('Keep one photograph, or add its replacement first.');pgBusy('Rearranging your world…',async()=>{pgState.photos=pgState.photos.filter(p=>p.id!==photo.id);await pgGenerate();});};f.append(img,b);pg$('photo-grid').append(f);}pg$('clear-demo').hidden=!pgState.demo;}
 async function pgAddFiles(files){if(!files.length)return;await pgBusy('Reading photographs…',async()=>{const result=await pgImport(files,(n,total)=>{pg$('busy-label').textContent=`Reading photograph ${n} of ${total}…`;pg$('busy-progress').max=total;pg$('busy-progress').value=n;},pgState.demo?0:pgState.photos.reduce((n,p)=>n+p.data.length*2,0));if(result.photos.length){pgState.photos=[...(pgState.demo?[]:pgState.photos),...result.photos];pgState.demo=false;await pgGenerate();}pgNotice(result.errors.length?`${result.photos.length} added. ${result.errors.slice(0,4).join('; ')}`:'Your photographs are ready. Explore.',!!result.errors.length,10000);});pg$('photo-files').value='';}
-function pgPause(value){pgState.paused=value;pgState.keys={};pgState.touch=null;pg$('pause-panel').hidden=!value;pg$('pause-button').textContent=value?'▶':'Ⅱ';if(!value)pgAudio.unlock();if(pgWorld?.racer)pgRacerPanel();}
+function pgPause(value,reason='manual'){pgState.paused=value;pgState.pauseReason=value?reason:null;if(pgWorld?.racer){pgRacerInput?.reset();pg$('pause-description').textContent=reason==='page-hidden'?'Paused because the browser hid the game. Tap RESUME when ready.':reason==='browser-suspended'?'Paused because the browser suspended the game. Tap RESUME when ready.':'Race paused. Tap RESUME to continue.';}pgState.keys={};pgState.touch=null;pg$('pause-panel').hidden=!value;pg$('pause-button').textContent=value?'▶':'Ⅱ';if(!value)pgAudio.unlock();if(pgWorld?.racer)pgRacerPanel();}
 function pgDevelopment(value){pgView.development=value;pgState.paused=value;pgState.keys={};pgState.touch=null;pg$('options-panel').hidden=!value;pg$('pause-panel').hidden=true;pg$('pause-button').textContent=value?'▶':'Ⅱ';pgView.orbit=pgView.tilt=0;pgView.zoom=1;if(value&&pgWorld.explore)pgView.previewKey='formation';pgView.stream(pgView.previewPosition(pgCar),true).catch(pgFail);if(!value)pgAudio.unlock();if(pgWorld?.racer)pgRacerPanel();}
 function pgBasicOptions(){const host=pg$('options-content');host.innerHTML='<label class="control"><span>MODE</span><select id="pg-mode"><option value="collection">Collection — collect every photograph</option><option value="exploration">Exploration — no timer</option></select></label><label class="control"><span>TERRAIN</span><select id="pg-terrain"></select></label><label class="control"><span>VEHICLE</span><select id="pg-vehicle"><option value="hover">Hover car</option><option value="upright">Hover car + enormous photograph</option></select></label>';for(const key of ['void','landscape','mountains','desert','canyon','islands','crater','photo']){const o=document.createElement('option');o.value=key;o.textContent=key.toUpperCase();pg$('pg-terrain').append(o);}pg$('pg-mode').value=pgState.settings.mode;pg$('pg-mode').onchange=()=>pgBusy('Changing mode…',async()=>{pgState.settings.mode=pg$('pg-mode').value;await pgGenerate();});pg$('pg-terrain').value=pgState.settings.terrain;pg$('pg-terrain').onchange=()=>pgBusy('Shaping the landscape…',async()=>{pgState.settings.terrain=pg$('pg-terrain').value;await pgGenerate();});pg$('pg-vehicle').onchange=async()=>{pgState.settings.vehicle=pg$('pg-vehicle').value;pgWorld.settings.vehicle=pgState.settings.vehicle;try{await pgView.stream(pgCar,true);}catch(e){pgFail(e);}};}
 function pgControls(){
@@ -2027,8 +2108,9 @@ function pgControls(){
  pg$('explore-stop').onclick=()=>{pgState.touchStop=true;pgState.touch=null;pgAudio.unlock();};
  pg$('camera-button').onclick=()=>{pgView.cameraMode=pgView.cameraMode==='external'?'dashboard':'external';pgView.orbit=pgView.tilt=0;pg$('camera-button').textContent=pgView.cameraMode==='dashboard'?'CHASE':'COCKPIT';};pg$('pause-options').onclick=()=>pgDevelopment(true);pg$('pause-photos').onclick=()=>{pg$('pause-panel').hidden=true;pg$('photo-panel').hidden=false;};pg$('mute-button').onclick=()=>{pgState.settings.muted=!pgState.settings.muted;pgWorld.settings.muted=pgState.settings.muted;pgAudio.setMuted(pgState.settings.muted);pg$('mute-button').textContent=pgState.settings.muted?'SOUND OFF':'SOUND ON';pgRefreshOptions();};
  pg$('pause-button').onclick=()=>pgPause(!pgState.paused);pg$('resume').onclick=()=>pgPause(false);pg$('restart').onclick=()=>pgWorld.racer?pgRacerRestart():pgBusy('Starting again…',async()=>{await pgGenerate();pgPause(false);});
- window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&['range','checkbox'].includes(e.target.type)&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))return;if(['SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.tagName==='INPUT'&&!['range','color','checkbox','button'].includes(e.target.type)||e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return;if(pgWorld?.racer&&['KeyR','Space','Enter'].includes(e.code)&&!pgView.development&&(e.code==='KeyR'||pgSession.status!=='running')){if(!e.repeat)pgRacerRestart();e.preventDefault();return;}if(e.code==='KeyD'){if(!e.repeat)pgDevelopment(!pgView.development);e.preventDefault();return;}if(e.code==='KeyH'){if(!e.repeat){pgState.settings.headlights=!pgState.settings.headlights;pgApplySettings(['headlights']);pgRefreshOptions();}e.preventDefault();return;}if(e.code==='KeyM'){if(!e.repeat)pg$('mute-button').click();e.preventDefault();return;}if(e.code==='KeyV'){if(!e.repeat){pgView.cameraMode=pgView.cameraMode==='external'?'dashboard':'external';pgView.orbit=pgView.tilt=0;}e.preventDefault();return;}if(e.code==='Escape'){if(pgView.development)pgDevelopment(false);else pgPause(!pgState.paused);return;}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();pgState.keys[e.code]=true;pgAudio.unlock();});window.addEventListener('keyup',e=>delete pgState.keys[e.code]);window.addEventListener('blur',()=>{pgState.keys={};pgPause(true);});document.addEventListener('visibilitychange',()=>{if(document.hidden)pgPause(true);});
- let drag=null;const canvas=pg$('playfield');canvas.addEventListener('pointerdown',e=>{canvas.focus();if((pgWorld?.racer||pgWorld?.explore)&&!pgView.development&&(e.pointerType==='touch'||pgMobileProfile)){if(pgState.touch)return;pgState.touchStop=false;pgState.touch={id:e.pointerId,x:e.clientX,y:e.clientY,steer:0,vertical:0,brake:false};canvas.setPointerCapture(e.pointerId);pgAudio.unlock();return;}drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);pgAudio.unlock();});canvas.addEventListener('pointermove',e=>{if(pgState.touch?.id===e.pointerId){const t=pgState.touch;t.steer=Math.max(-1,Math.min(1,(t.x-e.clientX)/Math.max(65,Math.min(innerWidth,innerHeight)*.23)));if(pgWorld.explore)t.vertical=Math.max(-1,Math.min(1,(t.y-e.clientY)/Math.max(65,Math.min(innerWidth,innerHeight)*.23)));else t.brake=pgState.settings.racerTouchBrake&&e.clientY-t.y>55;return;}if(!drag)return;pgView.orbit+=(e.clientX-drag.x)*.008;pgView.tilt=Math.max(-3,Math.min(20,pgView.tilt+(e.clientY-drag.y)*.06));drag={x:e.clientX,y:e.clientY};});for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{drag=null;if(pgState.touch?.id===e.pointerId)pgState.touch=null;});canvas.addEventListener('wheel',e=>{e.preventDefault();pgView.zoom=Math.max(.5,Math.min(3,pgView.zoom+e.deltaY*.001));},{passive:false});canvas.oncontextmenu=e=>e.preventDefault();
+ window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'&&['range','checkbox'].includes(e.target.type)&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))return;if(['SELECT','TEXTAREA'].includes(e.target.tagName)||e.target.tagName==='INPUT'&&!['range','color','checkbox','button'].includes(e.target.type)||e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return;if(pgWorld?.racer&&['KeyR','Space','Enter'].includes(e.code)&&!pgView.development&&(e.code==='KeyR'||pgSession.status!=='running')){if(!e.repeat)pgRacerRestart();e.preventDefault();return;}if(e.code==='KeyD'){if(!e.repeat)pgDevelopment(!pgView.development);e.preventDefault();return;}if(e.code==='KeyH'){if(!e.repeat){pgState.settings.headlights=!pgState.settings.headlights;pgApplySettings(['headlights']);pgRefreshOptions();}e.preventDefault();return;}if(e.code==='KeyM'){if(!e.repeat)pg$('mute-button').click();e.preventDefault();return;}if(e.code==='KeyV'){if(!e.repeat){pgView.cameraMode=pgView.cameraMode==='external'?'dashboard':'external';pgView.orbit=pgView.tilt=0;}e.preventDefault();return;}if(e.code==='Escape'){if(pgView.development)pgDevelopment(false);else pgPause(!pgState.paused);return;}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();pgState.keys[e.code]=true;pgAudio.unlock();});window.addEventListener('keyup',e=>delete pgState.keys[e.code]);window.addEventListener('blur',()=>{if(!pgWorld?.racer){pgState.keys={};pgPause(true);}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&!pgWorld?.racer)pgPause(true);});
+ let drag=null;const canvas=pg$('playfield');canvas.addEventListener('pointerdown',e=>{if(pgWorld?.racer&&(e.pointerType==='touch'||pgMobileProfile))return;canvas.focus();if((pgWorld?.racer||pgWorld?.explore)&&!pgView.development&&(e.pointerType==='touch'||pgMobileProfile)){if(pgState.touch)return;pgState.touchStop=false;pgState.touch={id:e.pointerId,x:e.clientX,y:e.clientY,steer:0,vertical:0,brake:false};canvas.setPointerCapture(e.pointerId);pgAudio.unlock();return;}drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);pgAudio.unlock();});canvas.addEventListener('pointermove',e=>{if(pgWorld?.racer&&(e.pointerType==='touch'||pgMobileProfile))return;if(pgState.touch?.id===e.pointerId){const t=pgState.touch;t.steer=Math.max(-1,Math.min(1,(t.x-e.clientX)/Math.max(65,Math.min(innerWidth,innerHeight)*.23)));if(pgWorld.explore)t.vertical=Math.max(-1,Math.min(1,(t.y-e.clientY)/Math.max(65,Math.min(innerWidth,innerHeight)*.23)));else t.brake=pgState.settings.racerTouchBrake&&e.clientY-t.y>55;return;}if(!drag)return;pgView.orbit+=(e.clientX-drag.x)*.008;pgView.tilt=Math.max(-3,Math.min(20,pgView.tilt+(e.clientY-drag.y)*.06));drag={x:e.clientX,y:e.clientY};});for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(pgWorld?.racer&&(e.pointerType==='touch'||pgMobileProfile))return;drag=null;if(pgState.touch?.id===e.pointerId)pgState.touch=null;});canvas.addEventListener('wheel',e=>{e.preventDefault();pgView.zoom=Math.max(.5,Math.min(3,pgView.zoom+e.deltaY*.001));},{passive:false});canvas.oncontextmenu=e=>e.preventDefault();
+ pgRacerInput=pgBindRacerInput({canvas,pauseButton:pg$('pause-button'),state:pgState,isRacer:()=>!!pgWorld?.racer,active:()=>!!pgWorld?.racer&&pgSession.status==='running'&&!pgState.paused&&!pgState.busy&&!pgView.development&&pg$('photo-panel').hidden,pause:pgPause,unlock:()=>pgAudio.unlock(),viewport:()=>({width:innerWidth,height:innerHeight}),pointerSteering:()=>pgMobileProfile});
 }
 function pgFrame(timestamp){requestAnimationFrame(pgFrame);const rawDT=(timestamp-lastPGTime)/1000||1/60,dt=Math.min(.05,rawDT);lastPGTime=timestamp;if(!pgWorld||!pgCar)return;const k=pgState.keys,active=!pgState.paused&&!pgState.busy&&!pgView.development&&(!pgWorld.racer||pgSession.status==='running')&&(!pgWorld.racer&&!pgWorld.explore||pg$('photo-panel').hidden);
  const input={throttle:(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0),steer:(k.KeyA||k.ArrowLeft?1:0)-(k.KeyF||k.ArrowRight?1:0),brake:!!(k.ShiftLeft||k.ShiftRight),ascend:!!k.Space,descend:!!k.KeyC,coast:!!(k.KeyS||k.ArrowDown)};
