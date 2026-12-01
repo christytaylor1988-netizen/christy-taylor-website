@@ -1454,7 +1454,7 @@ class PGView{
   const Q=globalThis.THREE,s=this.plan.settings,epoch=this.epoch;if(!force&&this.streamPosition&&Math.hypot(car.x-this.streamPosition.x,car.z-this.streamPosition.z,this.plan.explore?car.y-this.streamPosition.y:0)<30)return;
   this.loading=true;this.streamPosition={x:car.x,y:car.y,z:car.z};
   try{
-   const candidates=pgCandidates(this.plan,car,s.drawDistance+this.plan.cell*.4),unique=new Set(candidates.map(({o})=>o.photoId)).size,budget=Math.min(96,Math.max(32,(navigator.deviceMemory||8)*8))*1048576,fit=Math.sqrt((budget-8*1048576)/Math.max(1,unique)/((s.photoBlur||s.smearSoftness>0)?32/3:16/3)),side=Math.max(64,Math.min(this.photos.length>250?256:this.photos.length>100?384:512,2**Math.floor(Math.log2(fit)))),needed=new Map();let estimated=0;
+   const candidates=pgCandidates(this.plan,car,s.drawDistance+this.plan.cell*.4),unique=Math.min(this.plan.explore?((navigator.maxTouchPoints||0)>0?12:24):Infinity,new Set(candidates.map(({o})=>o.photoId)).size),budget=Math.min(96,Math.max(32,(navigator.deviceMemory||8)*8))*1048576,fit=Math.sqrt((budget-8*1048576)/Math.max(1,unique)/((s.photoBlur||s.smearSoftness>0)?32/3:16/3)),side=Math.max(64,Math.min(this.photos.length>250?256:this.photos.length>100?384:512,2**Math.floor(Math.log2(fit)))),needed=new Map();let estimated=0;
    const addPhoto=(photo,size)=>{if(!photo)return false;const old=needed.get(photo.id);if(old&&old.size>=size)return true;const cost=(size*size-(old?.size||0)**2+((s.photoBlur||s.smearSoftness>0)?Math.min(size,96)**2-Math.min(old?.size||0,96)**2:0))*16/3;if(estimated+cost>budget)return false;needed.set(photo.id,{photo,size});estimated+=cost;return true;};
    const vehiclePhoto=this.photos.find(p=>p.id===s.vehiclePhoto)||this.photos[0],dashboardPhoto=this.photos.find(p=>p.id===s.dashboardPhoto)||this.photos[0],groundPhoto=this.photos.find(p=>p.id===s.groundPhoto)||this.photos[0],skyPhoto=this.photos.find(p=>p.id===s.skyPhoto)||this.photos[0];
    addPhoto(vehiclePhoto,512);if(s.dashboardPhotoEnabled)addPhoto(dashboardPhoto,512);if(s.groundTreatment==='photo')addPhoto(groundPhoto,512);if(s.skyMode==='photo')addPhoto(skyPhoto,512);
@@ -1821,7 +1821,7 @@ function pgSetupSaving(){
 }
 
 
-const pgMobileProfile=(navigator.maxTouchPoints||0)>0&&Math.min(globalThis.innerWidth||1200,globalThis.innerHeight||900)<800;
+const pgMobileProfile=(globalThis.innerWidth||1200)<650||(navigator.maxTouchPoints||0)>0&&Math.min(globalThis.innerWidth||1200,globalThis.innerHeight||900)<800;
 const pg$=id=>document.getElementById(id),pgState={photos:[],settings:pgExploreInitial(PG_DEFAULTS),paused:false,busy:false,time:0,keys:{},demo:true},pgAudio=new VehicleAudio();
 let pgView,pgCar,pgWorld,lastPGTime=0,pgAccumulator=0,pgNoticeTimeout;
 function pgNotice(text,error=false,duration=6000){clearTimeout(pgNoticeTimeout);pg$('notice').textContent=text;pg$('notice').classList.toggle('error',error);if(duration)pgNoticeTimeout=setTimeout(()=>pg$('notice').textContent='',duration);}
