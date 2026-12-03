@@ -1,0 +1,11 @@
+{
+  "project": "THUMBDRIVE RACER",
+  "version": "V025 recovery B1-2",
+  "source_commit": "65e2191dfa100e3c279ed53fd4c421b29c47552a",
+  "preview_url": "https://christytaylor.co.uk/thumbdrive-racer-recovery-b12-k5n8q3/",
+  "deployment": "authorised unlisted preview; see deployment receipt",
+  "physical_iphone_tested": false,
+  "browser": "Chrome desktop and 375x812 portrait viewport; not physical iOS",
+  "baseline": "58bbf8b",
+  "legacy_engine_unchanged": true
+}
