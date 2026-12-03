@@ -1,0 +1,10 @@
+{
+  "name": "THUMBDRIVE RACER",
+  "short_name": "RACER",
+  "id": "./",
+  "start_url": "./?launch=standalone&v=phase1-corrections",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#243b35",
+  "theme_color": "#243b35"
+}
