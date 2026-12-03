@@ -1,0 +1,10 @@
+Demonstration and regression photograph:
+OpenCV sample data, samples/data/building.jpg, branch 4.x.
+https://github.com/opencv/opencv/blob/4.x/samples/data/building.jpg
+Retrieved 26 November 2026. Repository licence reproduced in OPENCV-LICENSE.txt.
+This is a real building photograph, not generated imagery. It is not Hastings.
+
+Rendering dependency: Three.js r128, from https://github.com/mrdoob/three.js/tree/r128 .
+Matching controls and exporters are vendored. MIT licence: ../vendor/THREE-LICENSE.txt.
+
+Photographs added by the user are processed only in the browser. They are not sent to a server.
