@@ -118,13 +118,19 @@ float roof=max(step(1350.,p.y)*(1.-step(1750.,p.y)),step(3950.,p.y)*(1.-step(450
 float sheen=pow(max(0.,wet-.22),2.);c+=vec3(.09,.08,.15)*sheen;float fade=1.-exp(-ahead*.009);c=mix(c,vec3(.045,.062,.09),fade);gl_FragColor=vec4(c,1.);}`});
 const roadSegments=168,roadStep=4.5,roadGeo=new T.BufferGeometry(),roadPos=new Float32Array((roadSegments+1)*6),roadUV=new Float32Array((roadSegments+1)*4),roadIndices=[];
 for(let i=0;i<roadSegments;i++){const a=i*2;roadIndices.push(a,a+1,a+2,a+1,a+3,a+2);}roadGeo.setAttribute('position',new T.BufferAttribute(roadPos,3).setUsage(T.DynamicDrawUsage));roadGeo.setAttribute('roadUV',new T.BufferAttribute(roadUV,2).setUsage(T.DynamicDrawUsage));roadGeo.setIndex(roadIndices);const roadMesh=new T.Mesh(roadGeo,asphalt);roadMesh.frustumCulled=false;scene.add(roadMesh);
-const groundGeo=new T.BufferGeometry(),groundPos=new Float32Array((roadSegments+1)*12),groundIndices=[];for(let i=0;i<roadSegments;i++){const a=i*4;groundIndices.push(a,a+4,a+1,a+1,a+4,a+5,a+2,a+6,a+3,a+3,a+6,a+7);}groundGeo.setAttribute('position',new T.BufferAttribute(groundPos,3).setUsage(T.DynamicDrawUsage));groundGeo.setIndex(groundIndices);const ground=new T.Mesh(groundGeo,new T.MeshBasicMaterial({color:0x020409,side:T.DoubleSide,fog:false}));ground.frustumCulled=false;scene.add(ground);
+// A continuous verge, shoulder, cutting crest and distant land: no city backdrop.
+const terrainOffsets=[.18,3.5,12,28,65,180,420],terrainRows=terrainOffsets.length*2;
+function landHeight(z,d,side){const bank=2.2+5.5*(.5+.5*Math.sin(z/370+side*.8))+2*Math.sin(z/131+side);const rise=F.smooth((d-3.5)/23);return -.16+rise*(bank+Math.sin(z/95+d*.04)*1.1)+F.smooth((d-65)/150)*(5+4*Math.sin(z/510+side));}
+const groundGeo=new T.BufferGeometry(),groundPos=new Float32Array((roadSegments+1)*terrainRows*3),groundColors=new Float32Array(groundPos.length),groundIndices=[];
+for(let i=0;i<roadSegments;i++)for(let side=0;side<2;side++)for(let j=0;j<terrainOffsets.length-1;j++){const a=i*terrainRows+side*terrainOffsets.length+j,b=a+terrainRows;groundIndices.push(a,b,a+1,a+1,b,b+1);}
+groundGeo.setAttribute('position',new T.BufferAttribute(groundPos,3).setUsage(T.DynamicDrawUsage));groundGeo.setAttribute('color',new T.BufferAttribute(groundColors,3).setUsage(T.DynamicDrawUsage));groundGeo.setIndex(groundIndices);const ground=new T.Mesh(groundGeo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));ground.frustumCulled=false;scene.add(ground);
 let originZ=0,originX=0,originY=0;
 function world(z,x=0,y=0){const h=F.heading(z);return{x:F.centre(z)+Math.cos(h)*x-originX,y:F.height(z)+y-originY,z:originZ-z+Math.sin(h)*x};}
 function updateRoad(travel){originZ=travel;originX=F.centre(travel);originY=F.height(travel);const start=Math.floor((travel-36)/roadStep)*roadStep;
  for(let i=0;i<=roadSegments;i++){const z=start+i*roadStep,w=F.width(z)/2;for(let side=0;side<2;side++){const x=(side?1:-1)*w,p=world(z,x),k=i*6+side*3;roadPos[k]=p.x;roadPos[k+1]=p.y;roadPos[k+2]=p.z;roadUV[i*4+side*2]=x;roadUV[i*4+side*2+1]=z;
-  for(let edge=0;edge<2;edge++){const gx=(side?1:-1)*(edge?350:w+.15),gy=edge?6+5*Math.sin(z/330):-1;const q=world(z,gx,gy),j=i*12+side*6+edge*3;groundPos[j]=q.x;groundPos[j+1]=q.y;groundPos[j+2]=q.z;}}}
- roadGeo.attributes.position.needsUpdate=true;roadGeo.attributes.roadUV.needsUpdate=true;groundGeo.attributes.position.needsUpdate=true;}
+  for(let edge=0;edge<terrainOffsets.length;edge++){const d=terrainOffsets[edge],sign=side?1:-1,q=world(z,sign*(w+d),landHeight(z,d,sign)),j=(i*terrainRows+side*terrainOffsets.length+edge)*3;groundPos[j]=q.x;groundPos[j+1]=q.y;groundPos[j+2]=q.z;const shade=.72+.28*Math.sin(z/43+edge*.7),haze=Math.min(1,Math.max(0,z-travel)/720);groundColors[j]=(.004+edge*.0008)*shade+haze*.006;groundColors[j+1]=(.009+edge*.0006)*shade+haze*.006;groundColors[j+2]=(.011+edge*.0012)*shade+haze*.009;}}}
+ roadGeo.attributes.position.needsUpdate=true;roadGeo.attributes.roadUV.needsUpdate=true;groundGeo.attributes.position.needsUpdate=true;groundGeo.attributes.color.needsUpdate=true;}
+
 const cube=new T.BoxGeometry(1,1,1),plane=new T.PlaneGeometry(1,1),dummy=new T.Object3D(),color=new T.Color();
 function inst(geo,material,count){const m=new T.InstancedMesh(geo,material,count);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;scene.add(m);return m;}
 function put(mesh,i,x,y,z,sx,sy,sz,ry=0,rz=0){dummy.position.set(x,y,z);dummy.rotation.set(0,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
@@ -140,13 +146,43 @@ const glows=inst(plane,glowMat,480);
 const reflMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{travel:{value:0}},vertexShader:'varying vec2 uv2;void main(){uv2=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 uv2; uniform float travel;void main(){float w=pow(max(0.,1.-abs(uv2.x-.5)*2.),2.);float y=uv2.y;float grain=.55+.45*sin(y*130.+sin(y*43.)*5.);float a=w*pow(y,1.7)*(1.-smoothstep(.94,1.,y))*grain;gl_FragColor=vec4(1.,.018,.006,a*.8);}`});
 const reflGeo=plane.clone();reflGeo.rotateX(-Math.PI/2);const reflections=inst(reflGeo,reflMat,480);
 const laneMat=new T.MeshBasicMaterial({color:0xb2bfc0,transparent:true,opacity:.57});const stripes=inst(cube,laneMat,1600);const cats=inst(cube,new T.MeshBasicMaterial({color:0xc5c8a8}),800);
-const rails=inst(cube,mat(0x192739),300),poles=inst(cube,mat(0x19252d),160),lamps=inst(cube,new T.MeshBasicMaterial({color:0xffbd71}),100);
+const rails=inst(cube,mat(0x192739),500),poles=inst(cube,mat(0x19252d),160),lamps=inst(cube,new T.MeshBasicMaterial({color:0xffbd71}),100);
 const lampGlowMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:glowMat.vertexShader,fragmentShader:'varying vec2 uv2;void main(){float d=length((uv2-.5)*2.);float a=pow(max(0.,1.-d),4.);gl_FragColor=vec4(1.,.43,.12,a*.48);}'});
 const lampGlows=inst(plane,lampGlowMat,100);
 const poolMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,vertexShader:glowMat.vertexShader,fragmentShader:'varying vec2 uv2;void main(){float a=pow(max(0.,1.-abs(uv2.x-.5)*2.),3.)*pow(max(0.,1.-abs(uv2.y-.5)*2.),2.);gl_FragColor=vec4(.85,.37,.10,a*.5);}'});const pools=inst(reflGeo,poolMat,100);
-// Sparse lights far beyond the carriageway establish scale, with no opaque background wall.
-const city=inst(cube,mat(0x050b16),80),windows=inst(cube,new T.MeshBasicMaterial({color:0x997862}),180),beacons=inst(cube,new T.MeshBasicMaterial({color:0x9c3d29}),100);
-const rng=(()=>{let a=987;return()=>{a=(a*1664525+1013904223)>>>0;return a/4294967296;};})();const buildings=Array.from({length:40},(_,i)=>({x:(i%2?1:-1)*(90+rng()*210),z:rng()*1400,h:5+rng()*35,w:7+rng()*12}));
+// Seeded edge-landscape remains fixed in world space as the road advances.
+const landscapeMat=new T.ShaderMaterial({vertexColors:true,vertexShader:'varying vec3 tint;varying float depth;void main(){vec4 p=instanceMatrix*vec4(position,1.);tint=instanceColor;depth=-p.z;gl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:'varying vec3 tint;varying float depth;void main(){float h=1.-exp(-max(0.,depth)*.0014);gl_FragColor=vec4(mix(tint,vec3(.075,.08,.105),h*.55),1.);}'});
+const crowns=inst(new T.SphereGeometry(1,7,5),landscapeMat,1400),shrubs=inst(new T.IcosahedronGeometry(1,1),landscapeMat,600),trunks=inst(new T.CylinderGeometry(.65,1,1,5),landscapeMat,500);
+const roadside=inst(cube,mat(0x202927),600),roadsideLights=inst(cube,new T.MeshBasicMaterial({color:0xd4b88b}),200);
+const industry=inst(cube,landscapeMat,100),tanks=inst(new T.CylinderGeometry(1,1,1,10),landscapeMat,30),farLights=inst(cube,new T.MeshBasicMaterial({color:0xca9f68}),100);
+function terrainHash(n){const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v);}
+function tinted(mesh,i,tone){mesh.setColorAt(i,color.setRGB(tone[0],tone[1],tone[2]));}
+function landscape(travel){let c=0,b=0,t=0,r=0,l=0;
+ for(let z=Math.floor((travel-35)/14)*14;z<travel+710;z+=14){for(const side of [-1,1]){const seed=z*.17+side*71,h=terrainHash(seed),w=F.width(z)/2;
+  if(!F.enclosure(z)){putRoad(roadside,r++,side*(w+.36),.47,z,.11,.94,.12);if(Math.floor(z/14)%3===0){putRoad(roadside,r++,side*(w+1.8),.52,z,.13,1.04,.14);putRoad(roadsideLights,l++,side*(w+1.8),.87,z-.08,.08,.12,.025);}}
+  // Low overlapping bushes form broken hedges, beyond the clear shoulder.
+  if(!F.enclosure(z)&&h>.14){const d=4.5+h*3.5;for(let j=0;j<2;j++){const zz=z+j*5,yy=landHeight(zz,d,side);putRoad(shrubs,b,side*(F.width(zz)/2+d),yy+.9+h*.8,zz,2.8+h*1.7,1.1+h,3.8+h*2,h*2);tinted(shrubs,b++,[.018+h*.009,.026+h*.009,.025+h*.012]);}}
+  for(let row=0;row<3;row++){const v=terrainHash(seed+row*19),zz=z+(v-.5)*10,d=12+row*24+v*13;
+   // Gaps in the near tree line reveal banks; distant layers remain irregular.
+   if(v<(row===0?.23:.12)||F.enclosure(zz)&&row===0)continue;
+   const x=side*(F.width(zz)/2+d),y=landHeight(zz,d,side),height=4+v*7+row*1.3,spread=2.3+v*2.7;
+   putRoad(trunks,t,x,y+height*.42,zz,.24+v*.25,height*.84,.24+v*.25);tinted(trunks,t++,[.025,.026,.032]);
+   for(let j=0;j<3;j++){const dx=(j-1)*spread*.65,dz=(j%2-.5)*spread,cy=height*(j===1?.8:.65);putRoad(crowns,c,x+dx,y+cy,zz+dz,spread*(j===1?.86:1),height*(.30+v*.08),spread*(.7+terrainHash(seed+j)*.5),v*3);const tone=.013+row*.006+v*.009;tinted(crowns,c++,[tone,tone+.007,tone+.012]);}
+  }
+ }}
+ // Occasional maintenance cabinets and short fencing, kept off the road.
+ for(let z=Math.floor(travel/240)*240;z<travel+650;z+=240){if(F.enclosure(z))continue;const side=Math.floor(z/240)%2?1:-1,w=F.width(z)/2;putRoad(roadside,r++,side*(w+3),.6,z,.7,1.3,.55);for(let j=-2;j<=2;j++)putRoad(roadside,r++,side*(w+5),.7,z+j*3,.07,1.4,.07);putRoad(roadside,r++,side*(w+5),1.0,z,.045,.045,12);}
+ finish(crowns,c);finish(shrubs,b);finish(trunks,t);finish(roadside,r);finish(roadsideLights,l);
+ let n=0,k=0,f=0;
+ // Two identifiable utility/industrial sites: cylindrical tanks, stacks and pipework.
+ for(const site of [{z:2250,x:-105},{z:5250,x:120}]){if(site.z<travel-90||site.z>travel+740)continue;const side=Math.sign(site.x),base=landHeight(site.z,Math.abs(site.x)-F.width(site.z)/2,side),tone=[.035,.039,.048];
+  for(let j=0;j<3;j++){putRoad(tanks,k,site.x+j*10,base+4,site.z,4,8,4);tinted(tanks,k++,tone);putRoad(industry,n,site.x+j*10,base+8.2,site.z,7.5,.16,.16);tinted(industry,n++,tone);}
+  putRoad(tanks,k,site.x+35,base+12,site.z+12,.8,24,.8);tinted(tanks,k++,tone);putRoad(farLights,f++,site.x+35,base+24.2,site.z+12,.16,.18,.16);
+  putRoad(industry,n,site.x+10,base+3,site.z-7,35,.4,.4);tinted(industry,n++,tone);
+  for(let j=0;j<5;j++){putRoad(industry,n,site.x-8+j*12,base+2,site.z-14,.12,4,.12);tinted(industry,n++,tone);putRoad(farLights,f++,site.x-8+j*12,base+3.8,site.z-14,.25,.12,.14);}
+ }
+ finish(industry,n);finish(tanks,k);finish(farLights,f);
+}
 function signTexture(word,coordinates){const c=document.createElement('canvas');c.width=512;c.height=192;const g=c.getContext('2d');g.fillStyle='#132e2c';g.fillRect(0,0,512,192);g.strokeStyle='#a4bcab';g.lineWidth=3;g.strokeRect(8,8,496,176);g.fillStyle='#dae4cc';g.font='500 44px sans-serif';g.textAlign='center';g.fillText(word,256,77);g.font='23px monospace';g.fillText(coordinates,256,126);g.font='30px sans-serif';g.fillText('↓',256,167);const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;return tx;}
 const concreteMat=new T.ShaderMaterial({uniforms:{origin:{value:0}},vertexShader:'varying vec3 wp;varying vec3 nn;void main(){vec4 p=instanceMatrix*vec4(position,1.);wp=p.xyz;nn=mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*modelViewMatrix*p;}',fragmentShader:`varying vec3 wp;varying vec3 nn;uniform float origin;void main(){float z=origin-wp.z;float band=exp(-pow((mod(z+12.,24.)-12.)/5.2,2.));float grain=fract(sin(dot(floor(wp.xy*24.),vec2(127.1,311.7)))*43758.5);float shade=.65+.35*abs(normalize(nn).y);vec3 c=(vec3(.045,.057,.078)+vec3(.19,.10,.035)*band)*shade*(.92+grain*.08);float haze=1.-exp(-max(0.,-wp.z)*.004);c=mix(c,vec3(.075,.085,.12),haze);gl_FragColor=vec4(c,1.);}`});
 const concrete=inst(cube,concreteMat,650),warmStrips=inst(cube,new T.MeshBasicMaterial({color:0xffbf75}),200),pillarMarkers=inst(cube,new T.MeshBasicMaterial({color:0xedc98d}),40);
@@ -169,12 +205,12 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();paused=true;$(
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?80:66;camera.updateProjectionMatrix();}window.addEventListener('resize',resize);resize();
 function surroundings(travel){updateRoad(travel);let n=0,k=0,r=0;
  for(let z=Math.floor((travel-20)/14)*14;z<travel+650;z+=14){const h=(F.laneCount(z)-1)/2;for(let lane=-3;lane<3;lane++){const x=(lane+.5)*F.LANE;if(Math.abs(x)<F.width(z)/2-.6){putRoad(stripes,n++,x,.026,z,.10,.018,4.2);putRoad(cats,k++,x,.048,z+5.8,.09,.035,.16);}}}
- for(let z=Math.floor((travel-24)/7)*7;z<travel+650;z+=7){const half=F.width(z)/2;for(const side of [-1,1]){putRoad(stripes,n++,side*(half-.25),.03,z,.12,.02,7.1);putRoad(rails,r++,side*(half+.22),.62,z,.24,.68,7.15);}}
+ for(let z=Math.floor((travel-24)/7)*7;z<travel+650;z+=7){const half=F.width(z)/2;for(const side of [-1,1]){putRoad(stripes,n++,side*(half-.25),.03,z,.12,.02,7.1);putRoad(rails,r++,side*(half+.22),.72,z,.18,.22,7.15);putRoad(rails,r++,side*(half+.22),.39,z,.14,.10,7.15);}}
  finish(stripes,n);finish(cats,k);finish(rails,r);
  n=0;let l=0,p=0;
  for(let z=Math.floor((travel-70)/70)*70;z<travel+650;z+=70){if(F.enclosure(z))continue;const half=F.width(z)/2;for(const side of [-1,1]){const x=side*(half+.8);putRoad(poles,n++,x,5.8,z,.17,11.6,.17);putRoad(poles,n++,x-side*1.8,11.6,z,3.7,.14,.16);putRoad(lamps,l,side*(half-2.7),11.5,z,1.4,.07,.45);putRoad(lampGlows,l++,side*(half-2.7),11.5,z+.2,9,9,1);putRoad(pools,p++,side*(half-2.7),.06,z,2.7,1,40);}}
  finish(poles,n);finish(lamps,l);finish(lampGlows,l);finish(pools,p);
- n=0;k=0;l=0;for(const b of buildings){const z=travel-60+((b.z-travel+2800)%1400),q=world(z,b.x,-2);put(city,n++,q.x,q.y+b.h/2,q.z,b.w,b.h,9);for(let j=0;j<3;j++)put(windows,k++,q.x,q.y+b.h*(.35+j*.2),q.z+4.6,b.w*.65,.10,.1);put(beacons,l++,q.x,q.y+b.h+.1,q.z,.14,.14,.14);}finish(city,n);finish(windows,k);finish(beacons,l);
+ landscape(travel);
  n=0;k=0;l=0;for(const structure of F.STRUCTURES){if(structure.end<travel-30||structure.start>travel+640)continue;
   if(structure.kind==='bridge'){const z=(structure.start+structure.end)/2,w=F.width(z),len=structure.end-structure.start;putRoad(concrete,n++,0,6.4,z,w+30,1.8,len);for(const side of [-1,1])putRoad(concrete,n++,side*(w/2+2),2.8,z,1.3,5.6,len*.7);putRoad(warmStrips,k++,0,5.46,z,w+.5,.06,.22);}
   else{const start=Math.max(structure.start,structure.start+Math.floor((travel-30-structure.start)/12)*12),end=Math.min(structure.end,travel+640);for(let z=start+6;z<end;z+=12){const w=F.width(z);const roof=structure.kind==='underpass'||Math.floor(z/36)%3!==1;if(roof)putRoad(concrete,n++,0,6.25,z,w+2,1.4,12.1);for(const side of [-1,1]){putRoad(concrete,n++,side*(w/2+.8),2.6,z,1,5.2,structure.kind==='underpass'?12.1:1.1);if(Math.floor(z/12)%2===0)putRoad(warmStrips,k++,side*(w/2-.7),5.46,z,.14,.06,8.5);}if(roof&&Math.floor(z/12)%3===0)putRoad(concrete,n++,0,5.4,z,w+.8,.3,.55);}}
@@ -198,7 +234,7 @@ function render(now){requestAnimationFrame(render);const dt=lastTime?Math.min((n
  $('stage').textContent=F.chapter(travel);
  $('distance').textContent=(travel/1000).toFixed(1)+' KM';$('score').textContent='RUN '+String(state.lap).padStart(2,'0')+' · '+state.hits+' CONTACT'+(state.hits===1?'':'S');$('hint').textContent=state.t<4?'FIND THE FIRST GAP':state.t>13&&state.t<19?'LANES MERGE AHEAD':state.t>66&&state.t<72?'SEVEN INTO THREE':state.passes+' OVERTAKEN';
  $('near').style.opacity=state.t-state.lastNear<1.1?Math.max(0,1-(state.t-state.lastNear)/1.1):0;$('flash').style.opacity=state.phase==='retry'?Math.min(1,state.timer*2):0;
- $('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume driving':'Pause driving');$('notice').textContent=paused&&started?'PAUSED':state.phase==='retry'?state.reason+'\nBACK TO THE APPROACH':state.phase==='finish'?'RUN COMPLETE\n'+state.passes+' overtaken · '+state.hits+' contacts\nA new traffic pattern ahead':'';renderer.render(scene,camera);if((render.frames=(render.frames||0)+1)%60===0){canvas.dataset.performance=JSON.stringify({meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),frames:frameMs.length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()});canvas.dataset.drive=JSON.stringify({t:state.t,x:state.x,vx:state.vx,hits:state.hits,paused,input,lanes:F.laneCount(travel),version:'1.1.0'});}}
-requestAnimationFrame(render);window.freewayLab={getState:()=>({t:state.t,x:state.x,vx:state.vx,hits:state.hits,passes:state.passes,near:state.near,phase:state.phase,input,started,paused,lap:state.lap,traffic:state.cars.filter(c=>Math.abs(c.z-state.t*F.SPEED)<200).map(c=>({x:c.x,relative:c.z-state.t*F.SPEED,speed:c.speed,phase:c.phase}))}),getPerformance:()=>({frames:frameMs.length,meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()}),version:'1.1.0'};
+ $('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume driving':'Pause driving');$('notice').textContent=paused&&started?'PAUSED':state.phase==='retry'?state.reason+'\nBACK TO THE APPROACH':state.phase==='finish'?'RUN COMPLETE\n'+state.passes+' overtaken · '+state.hits+' contacts\nA new traffic pattern ahead':'';renderer.render(scene,camera);if((render.frames=(render.frames||0)+1)%60===0){canvas.dataset.performance=JSON.stringify({meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),frames:frameMs.length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()});canvas.dataset.drive=JSON.stringify({t:state.t,x:state.x,vx:state.vx,hits:state.hits,paused,input,lanes:F.laneCount(travel),version:'1.2.0'});}}
+requestAnimationFrame(render);window.freewayLab={getState:()=>({t:state.t,x:state.x,vx:state.vx,hits:state.hits,passes:state.passes,near:state.near,phase:state.phase,input,started,paused,lap:state.lap,traffic:state.cars.filter(c=>Math.abs(c.z-state.t*F.SPEED)<200).map(c=>({x:c.x,relative:c.z-state.t*F.SPEED,speed:c.speed,phase:c.phase}))}),getPerformance:()=>({frames:frameMs.length,meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()}),version:'1.2.0'};
 })();
 </script></body></html>
