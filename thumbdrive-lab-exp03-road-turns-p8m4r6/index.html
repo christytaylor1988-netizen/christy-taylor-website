@@ -68,7 +68,15 @@ function generate(seed=30326){const rng=random(30326),cars=[],waves=[];
  // Remove alternate secondary tunnel encounters after headway allocation so the
  // retained vehicles keep exactly their tested speeds, paths and encounter times.
  let secondary=0;const balanced=accepted.filter(c=>c.kind!=='tube'||!c.ambient||secondary++%2===0);
- return{cars:balanced,waves,omitted};}
+ // Separate tunnel overtakes by at least 0.75 seconds and leave recovery windows.
+ // Filter after reservation to preserve every retained vehicle's existing motion.
+ let lastTunnel=-Infinity;const spaced=balanced.filter(c=>{
+  if(c.kind!=='tube')return true;
+  if((c.meet>38.5&&c.meet<40)||(c.meet>48&&c.meet<50)||(c.meet>54.8&&c.meet<56.4))return false;
+  if(c.meet-lastTunnel<.75)return false;
+  lastTunnel=c.meet;return true;
+ });
+ return{cars:spaced,waves,omitted};}
 function pose(c,t){const s=c.s0+c.speed*t,h=shape(s);let q;const merging=c.shift&&c.kind==='tube';const offset=merging?c.shift*smooth(c.meet-2.6,c.meet-1.2,t):0;
  if(c.kind==='tube')q=qAt((c.lane+c.bias+offset)/SLOTS);else q=c.kind==='flat'?clamp(c.lane,-1,1)*3.6/R:c.lane*3.2/radius(s);
  const active=t>c.meet-9&&t<c.meet+2.2&&(c.kind!=='tube'||s>=26*SPEED&&s<64*SPEED);
@@ -161,7 +169,7 @@ function placeCamera(dt,snap){const f=C.frame(state.s,state.q),p=vec(f.p),up=vec
  camPos.copy(p).addScaledVector(up,2.7).addScaledVector(fw,-5.2);const ahead=C.frame(state.s+28,state.q);look.copy(vec(ahead.p)).addScaledVector(vec(ahead.up),1.05);camera.position.copy(camPos);basis.lookAt(camPos,look,up);targetQ.setFromRotationMatrix(basis);camera.quaternion.slerp(targetQ,snap?1:1-Math.exp(-dt/.045));sky.position.copy(camera.position);}
 function render(now){requestAnimationFrame(render);const dt=lastTime?Math.min((now-lastTime)/1000,.08):1/60;lastTime=now;if(started&&!paused){frameMs.push(dt*1000);if(frameMs.length>240)frameMs.shift();C.tick(state,dt,input);}placeCamera(dt,!started||state.justReset);environment(state.s);drawTraffic();for(const a of signs)a.group.visible=a.s>state.s-20&&a.s<state.s+400;roadMat.uniforms.travel.value=state.s;
  const chapter=C.chapter(state.s);$('stage').textContent=chapter[2];$('hint').textContent=chapter[3];$('distance').textContent=(state.s/1000).toFixed(1)+' KM';$('score').textContent='RUN '+String(state.lap).padStart(2,'0')+' · '+state.hits+' CONTACT'+(state.hits===1?'':'S');$('flash').style.opacity=state.phase==='retry'?Math.min(1,state.timer*1.6):0;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume driving':'Pause driving');$('notice').textContent=paused&&started?'PAUSED':state.phase==='retry'?state.reason+'\nTRY THAT APPROACH AGAIN':state.phase==='finish'?'RUN COMPLETE\n'+state.passes+' overtaken · '+state.hits+' contacts':'';
- renderer.render(scene,camera);if((render.frames=(render.frames||0)+1)%30===0){canvas.dataset.drive=JSON.stringify({t:state.t,q:state.q,velocity:state.velocity,hits:state.hits,passes:state.passes,phase:state.phase,input,paused,version:'2.0.1'});canvas.dataset.performance=JSON.stringify({meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),frames:frameMs.length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()});}}
+ renderer.render(scene,camera);if((render.frames=(render.frames||0)+1)%30===0){canvas.dataset.drive=JSON.stringify({t:state.t,q:state.q,velocity:state.velocity,hits:state.hits,passes:state.passes,phase:state.phase,input,paused,version:'2.0.2'});canvas.dataset.performance=JSON.stringify({meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),frames:frameMs.length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,pixelRatio:renderer.getPixelRatio()});}}
 placeCamera(1,true);requestAnimationFrame(render);
 })();
 </script></body></html>
