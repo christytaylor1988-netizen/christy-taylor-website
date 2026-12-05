@@ -16,11 +16,11 @@ button{font:inherit;color:#d9e8df;background:#122422;border:1px solid #486256;bo
 </script><script>/* ARCHITECTURAL SCALE — surface movement adapted from the preserved EXP 01.
    Steering is metres/second along the surface, not angular speed. */
 (function(root){'use strict';
-const PI=Math.PI,TAU=2*PI,R=9,SPEED=38,DURATION=180,LENGTH=SPEED*DURATION,W=1.35,L=3.35;
+const PI=Math.PI,TAU=2*PI,R=9,SPEED=38,DURATION=90,LENGTH=SPEED*DURATION,W=1.35,L=3.35;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const wrap=a=>((a+PI)%TAU+TAU)%TAU-PI;
-function profile(s){const t=s/SPEED;if(t>=96){const a=smooth(106,124,t),b=smooth(132,150,t),c=smooth(158,176,t);return{w:mix(mix(mix(20,32,a),14,b),22,c),h:mix(mix(mix(16,10,a),24,b),22,c),r:mix(mix(mix(8,5,a),7,b),11,c),exterior:true};}
+function profile(s){const t=s/SPEED*2;if(t>=96){const r=10+1.2*Math.sin((t-96)*.065);return{w:2*r,h:2*r,r,exterior:true};}
  const open=smooth(40,54,t),close=smooth(84,94,t);return{w:mix(mix(14+2*Math.sin(t*.12),78,open),24,close),h:mix(mix(60+5*Math.sin(t*.09),52,open),24,close),r:mix(mix(6,20,open),10,close),exterior:false};}
 function perimeter(s){const p=profile(s);return 2*(p.w+p.h-4*p.r)+TAU*p.r;}
 function shape(s){return{f:1,square:1,limit:PI,closed:true,exterior:profile(s).exterior};}
@@ -32,22 +32,25 @@ function crossPoint(s,q){const p=profile(s),r=Math.min(p.r,p.w/2,p.h/2),a=p.w/2-
  return{x,y:y+(p.exterior?0:p.h/2)};}
 const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z}),norm=a=>{const n=Math.hypot(a.x,a.y,a.z)||1;return{x:a.x/n,y:a.y/n,z:a.z/n};},cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
 function centre(s){return{x:150*Math.sin(s/400)+55*Math.sin(s/950),y:25*Math.sin(s/620)+10*Math.sin(s/230),z:-s};}
-function axis(s){const forward=norm({x:150/400*Math.cos(s/400)+55/950*Math.cos(s/950),y:25/620*Math.cos(s/620)+10/230*Math.cos(s/230),z:-1}),r=norm({x:1,y:0,z:forward.x/-forward.z}),u=norm(cross(r,forward)),tw=.22*Math.sin(s/620)+.25*smooth(98*SPEED,145*SPEED,s)*Math.sin(s/400),c=Math.cos(tw),n=Math.sin(tw);return{forward,right:{x:r.x*c+u.x*n,y:r.y*c+u.y*n,z:r.z*c+u.z*n},up:{x:u.x*c-r.x*n,y:u.y*c-r.y*n,z:u.z*c-r.z*n}};}
+function axis(s){const forward=norm({x:150/400*Math.cos(s/400)+55/950*Math.cos(s/950),y:25/620*Math.cos(s/620)+10/230*Math.cos(s/230),z:-1}),r=norm({x:1,y:0,z:forward.x/-forward.z}),u=norm(cross(r,forward)),tw=.22*Math.sin(s/620)+.25*smooth(49*SPEED,72.5*SPEED,s)*Math.sin(s/400),c=Math.cos(tw),n=Math.sin(tw);return{forward,right:{x:r.x*c+u.x*n,y:r.y*c+u.y*n,z:r.z*c+u.z*n},up:{x:u.x*c-r.x*n,y:u.y*c-r.y*n,z:u.z*c-r.z*n}};}
 function point(s,q){const a=axis(s),p=centre(s),v=crossPoint(s,q);return{x:p.x+a.right.x*v.x+a.up.x*v.y,y:p.y+a.right.y*v.x+a.up.y*v.y,z:p.z+a.right.z*v.x+a.up.z*v.y};}
-function frame(s,q){const p=point(s,q),right=norm(sub(point(s,q+.001),point(s,q-.001))),forward=norm(sub(point(s>=96*SPEED?s+.02:Math.min(s+.02,96*SPEED-.001),q),point(s<96*SPEED?s-.02:Math.max(s-.02,96*SPEED+.001),q))),up=norm(cross(right,forward));return{p,right:norm(cross(forward,up)),up,forward};}
+function frame(s,q){const p=point(s,q),right=norm(sub(point(s,q+.001),point(s,q-.001))),forward=norm(sub(point(s>=48*SPEED?s+.02:Math.min(s+.02,48*SPEED-.001),q),point(s<48*SPEED?s-.02:Math.max(s-.02,48*SPEED+.001),q))),up=norm(cross(right,forward));return{p,right:norm(cross(forward,up)),up,forward};}
 function metric(s,q){return perimeter(s)/TAU;}
 const PERIMETER=perimeter(0),SLOTS=6,LANE=PERIMETER/SLOTS,qAt=u=>u*TAU,uAt=q=>wrap(q)/TAU;
-const sections=[[0,42,'01 / TALL CUT','CLIMB THE ARCHITECTURE'],[42,96,'02 / VAST CHAMBER','READ AHEAD · COMMIT · RELEASE'],[96,180,'03 / CENTRAL SPINE','EVERY SIDE IS ROAD']];
+const sections=[[0,21,'01 / TALL CUT','CLIMB THE ARCHITECTURE'],[21,48,'02 / VAST CHAMBER','READ AHEAD · COMMIT · RELEASE'],[48,90,'03 / CENTRAL SPINE','EVERY SIDE IS ROAD']];
 function chapter(s){const t=s/SPEED;return sections.find(a=>t>=a[0]&&t<a[1])||sections[sections.length-1];}
 function random(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
-// Deliberate, readable local openings: the cavern is never filled by a giant ring.
+// Offset photographic cut-throughs: no permanently clear lane around the wing ends.
+// Distances remain generous; challenge comes from alternating the safe line.
 function generate(){const cars=[],waves=[];
- const bursts=[[[7,.08],[11,.58],[15,1.15]],[[23,1.4],[27,2],[31,2.65]],[[35,2.9],[38,-2.9],[41,-2.4]],
- [[54,-2.3],[58,-1.7],[62,-1.05]],[[70,-.6],[74,0],[78,.6]],[[83,1.2],[87,1.8],[91,2.45]],
- [[104,.2],[108,.9],[112,1.5]],[[120,2.1],[124,2.8],[128,-2.9]],[[136,-2.3],[140,-1.6],[144,-.9]],[[152,-.2],[156,.5],[160,1.3]],[[166,2],[170,2.7],[174,-2.9]]];
- for(let b=0;b<bursts.length;b++)for(let j=0;j<3;j++){const [meet,q]=bursts[b][j],s=meet*SPEED;cars.push({id:cars.length,kind:'gate',meet,s,q,gap:9.5,span:33,height:3.2+(j%2)*1.1,length:.45,tone:b%2});waves.push({at:meet,q});}
- for(const [meet,q] of [[58,0],[62,1.57],[74,Math.PI],[87,0]])cars.push({id:cars.length,kind:'post',meet,s:meet*SPEED,q,width:5.5,height:3.2,length:.4,tone:0});cars.sort((a,b)=>a.s-b.s);return{cars,waves};}
-function collectibles(cars){return cars.filter(c=>c.kind==='gate').map((c,i)=>({id:i,meet:c.meet-.9,s:(c.meet-.9)*SPEED,q:c.q+(i%3===1?2.1/metric(c.s,c.q):0),risky:i%3===1}));}
+ const bursts=[[[3,.15],[5.2,.57],[7.4,.12]],[[11,.85],[13.2,1.4],[15.4,.95]],[[18,1.65],[20,1.2]],
+ [[25.5,1.95],[28,1.45],[30.5,1.98]],[[34.5,2.65],[37,-3.13],[39.5,2.7]],[[43,-2.7]],
+ [[52,.3],[54,1.3],[56,.3]],[[60,1.6],[62,2.6],[64,1.6]],[[68,-3],[70,-2],[72,-3]],[[76,-1.5],[78,-.4],[80,-1.5]],[[84,0],[86,1.1],[88,0]]];
+ for(let b=0;b<bursts.length;b++)for(let j=0;j<bursts[b].length;j++){
+ const [meet,q]=bursts[b][j],s=meet*SPEED;
+ cars.push({id:cars.length,kind:'gate',meet,s,q,baseQ:q,gap:meet<48?8.5:7.8,span:perimeter(s),height:j===1?4.2:3.4,length:.45,tone:b%2,photo:true});waves.push({at:meet,q});}
+ return{cars,waves};}
+function collectibles(cars){return cars.map((c,i)=>({id:i,meet:c.meet-.6,s:(c.meet-.6)*SPEED,q:c.q+(i%3===1?1.4/metric(c.s,c.q):0),risky:i%3===1}));}
 function aperturePoint(c,q,h){const f=frame(c.s,q);return{x:f.p.x+f.up.x*h,y:f.p.y+f.up.y*h,z:f.p.z+f.up.z*h};}
 function cameraPose(s,q){const f=frame(s-5.2,q),ahead=frame(s+28,q);return{position:{x:f.p.x+f.up.x*2.7,y:f.p.y+f.up.y*2.7,z:f.p.z+f.up.z*2.7},look:{x:ahead.p.x+ahead.up.x*1.05,y:ahead.p.y+ahead.up.y*1.05,z:ahead.p.z+ahead.up.z*1.05},up:f.up};}
 function pose(c,t){return{s:c.meet*SPEED,q:c.q,active:c.meet>t-1&&c.meet<t+12};}
@@ -60,7 +63,7 @@ function steering(s,q,velocity,dt,input){const target=clamp(input,-1,1)*20;veloc
 function lateralDistance(s,a,b){const d=shape(s).closed?wrap(a-b):a-b;return Math.abs(d)*metric(s,(a+b)/2);}
 function step(st,dt,input){if(st.phase==='retry'){st.timer-=dt;if(st.timer<=0)reset(st);return;}if(st.phase==='finish'){st.timer-=dt;if(st.timer<=0){const next=makeState(st.seed+977);next.lap=st.lap+1;Object.assign(st,next);st.justReset=true;}return;}
  const oldS=st.s,oldQ=st.q;Object.assign(st,steering(st.s,st.q,st.velocity,dt,input));st.t+=dt;st.s=SPEED*st.t;
- if(oldS<96*SPEED&&st.s>=96*SPEED){st.q=0;st.velocity=0;st.history=[];st.justReset=true;}
+ if(oldS<48*SPEED&&st.s>=48*SPEED){st.q=0;st.velocity=0;st.history=[];st.justReset=true;}
  if(shape(oldS).closed&&!shape(st.s).closed)st.q=wrap(st.q);
  if(!shape(st.s).closed&&Math.abs(st.q)>shape(st.s).limit-W/(2*metric(st.s,st.q))){collide(st,'ROAD EDGE');return;}
  for(const c of st.cars){const passed=c.passed;Object.assign(c,pose(c,st.t));if(!c.active)continue;const half=(L+c.length)/2;
@@ -91,7 +94,7 @@ function put(m,i,s,q,h,w,y,l){orient(s,q,h);dummy.scale.set(w,y,l);dummy.updateM
 function done(m,n){m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
 // Original silver Phong / local cube probe treatment, bounded to one 64px probe.
 const probe=new T.WebGLCubeRenderTarget(256,{generateMipmaps:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter}),probeCamera=new T.CubeCamera(.2,600,probe);
-const silver=new T.MeshPhongMaterial({color:0xcbd7d3,envMap:probe.texture,reflectivity:.48,shininess:100,combine:T.MixOperation,side:T.DoubleSide});
+const silver=new T.MeshPhongMaterial({color:0x567779,envMap:probe.texture,reflectivity:.32,shininess:100,combine:T.MixOperation,side:T.DoubleSide});
 const backing=new T.MeshPhongMaterial({color:0x33434a,side:T.DoubleSide,shininess:45}),dark=new T.MeshPhongMaterial({color:0x19292c,shininess:90,envMap:probe.texture,reflectivity:.55,combine:T.MixOperation,side:T.DoubleSide});
 const glass=new T.MeshPhongMaterial({color:0x667d80,envMap:probe.texture,reflectivity:.6,combine:T.MixOperation,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide,shininess:100});
 const cream=new T.MeshBasicMaterial({color:0xffdfad}),cyan=new T.MeshBasicMaterial({color:0x94dcd5}),coral=new T.MeshBasicMaterial({color:0xe79f7c});
@@ -107,23 +110,35 @@ const grain=new Uint8Array(256*256*3),grainRng=C.random(5005);const bands=Array.
 for(let y=0;y<256;y++)for(let x=0;x<256;x++){const broad=.5+.5*Math.sin(y*.083+Math.sin(x*.016)),v=Math.floor(110+65*broad+28*bands[y]+12*grainRng()),i=(y*256+x)*3;grain[i]=v;grain[i+1]=v;grain[i+2]=v;}
 const steelTexture=new T.DataTexture(grain,256,256,T.RGBFormat);steelTexture.wrapS=steelTexture.wrapT=T.RepeatWrapping;steelTexture.magFilter=T.LinearFilter;steelTexture.minFilter=T.LinearMipmapLinearFilter;steelTexture.generateMipmaps=true;steelTexture.needsUpdate=true;rust.map=steelTexture;
 const porcelain=new T.MeshPhongMaterial({color:0xc3cecd,shininess:90,side:T.DoubleSide,envMap:probe.texture,reflectivity:.28});
-const chunks=[],mirrors=[],fixtures=inst(cube,cream,700),trims=inst(cube,cyan,800);
-function tube(start,end,material,radialOffset=0){const pos=[],uv=[],ix=[],edgeIx=[],nx=64,nz=Math.ceil((end-start)/4);for(let j=0;j<=nz;j++){const s=Math.min(C.mix(start,end,j/nz),end===96*C.SPEED?end-.03:Infinity);for(let i=0;i<=nx;i++){const q=-Math.PI+i/nx*C.TAU,f=C.frame(s,q),v=position(s,q,radialOffset);pos.push(v.x,v.y,v.z);uv.push(i/nx*(material===rust?C.perimeter(s)/22:2),s/(material===rust?28:72));if(i<nx&&j<nz){const k=j*(nx+1)+i;const target=material===photoTunnel&&((i/nx>.22&&i/nx<.28)||(i/nx>.72&&i/nx<.78))?edgeIx:ix;target.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1);}}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix.concat(edgeIx));if(edgeIx.length){g.addGroup(0,ix.length,0);g.addGroup(ix.length,edgeIx.length,1);}g.computeVertexNormals();return new T.Mesh(g,edgeIx.length?[material,porcelain]:material);}
-for(let start=-76;start<C.LENGTH+80;start+=38){const sec=C.chapter(start)[0],mat=sec===0?rust:sec===42?silver:start<116*C.SPEED?porcelain:photoTunnel,m=tube(start,start+38,mat);scene.add(m);chunks.push({start,end:start+38,mesh:m});if(mat===silver)mirrors.push(m);}
+const bronze=new T.MeshPhongMaterial({color:0x44291d,specular:0xa88253,shininess:80,side:T.DoubleSide,envMap:probe.texture,reflectivity:.2});
+const chunks=[],mirrors=[],fixtures=inst(cube,cream,700),trims=inst(cube,cyan,2200);
+function tube(start,end,material,radialOffset=0){const pos=[],uv=[],ix=[],edgeIx=[],nx=64,nz=Math.ceil((end-start)/4);for(let j=0;j<=nz;j++){const s=Math.min(C.mix(start,end,j/nz),end===48*C.SPEED?end-.03:Infinity);for(let i=0;i<=nx;i++){const q=-Math.PI+i/nx*C.TAU,f=C.frame(s,q),v=position(s,q,radialOffset);pos.push(v.x,v.y,v.z);uv.push(i/nx*(material===rust?C.perimeter(s)/22:2),s/(material===rust?28:72));if(i<nx&&j<nz){const k=j*(nx+1)+i;const target=(material===photoTunnel&&((i/nx>.22&&i/nx<.28)||(i/nx>.72&&i/nx<.78)))||(material===silver&&(i+8)%16<2)?edgeIx:ix;target.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1);}}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix.concat(edgeIx));if(edgeIx.length){g.addGroup(0,ix.length,0);g.addGroup(ix.length,edgeIx.length,1);}g.computeVertexNormals();return new T.Mesh(g,edgeIx.length?[material,material===silver?bronze:porcelain]:material);}
+for(let start=-76;start<C.LENGTH+80;start+=38){const sec=C.chapter(start)[0],mat=sec===0?rust:sec===21?silver:start<58*C.SPEED?porcelain:photoTunnel,m=tube(start,start+38,mat);scene.add(m);chunks.push({start,end:start+38,mesh:m});if(mat===silver){m.userData.surfaceMaterial=m.material;mirrors.push(m);}}
 // Fine silver ribs make the changing tunnel cross-section legible without motorway clutter.
-const ribs=[];for(let s=0;s<C.LENGTH+120;s+=38){const pts=[];for(let i=0;i<=80;i++)pts.push(vec(position(s,i/80*C.TAU-Math.PI,.025)));const line=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:s<42*C.SPEED?0x9a6039:s<96*C.SPEED?0x647a7b:0x586665,transparent:true,opacity:.6}));scene.add(line);ribs.push({s,line});}
+const ribs=[];for(let s=0;s<C.LENGTH+120;s+=38){const pts=[];for(let i=0;i<=80;i++)pts.push(vec(position(s,i/80*C.TAU-Math.PI,.025)));const line=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:s<21*C.SPEED?0x9a6039:s<48*C.SPEED?0x647a7b:0x586665,transparent:true,opacity:.6}));scene.add(line);ribs.push({s,line});}
 // Monumental buttresses beyond the driveable cavern, with a distant end portal.
-const hall=new T.Group();scene.add(hall);const hallMat=phong(0x1e353c),hallLight=new T.MeshBasicMaterial({color:0xb3c7bd});
+const hall=new T.Group();scene.add(hall);const hallMat=phong(0x432b20),hallLight=new T.MeshBasicMaterial({color:0xb3c7bd});
 function box(group,w,h,d,x,y,z,mat){const m=new T.Mesh(cube,mat);m.scale.set(w,h,d);m.position.set(x,y,z);group.add(m);return m;}
 // Broad flush structural arches give the vast reflective shell a readable scale.
-const chamberFrames=[];for(let s=45*C.SPEED;s<94*C.SPEED;s+=150){const m=tube(s,s+3.5,hallMat,.035);scene.add(m);chamberFrames.push({s,mesh:m});}
+const chamberFrames=[];for(let s=22.5*C.SPEED;s<47*C.SPEED;s+=150){const m=tube(s,s+3.5,hallMat,.035);scene.add(m);chamberFrames.push({s,mesh:m});}
 // Tiny fixed stars; no per-frame particle allocation or coloured nebula.
 const starPositions=[],rng=C.random(4084);for(let i=0;i<1600;i++){const a=rng()*C.TAU,y=rng()*2-1,r=430+rng()*450,k=Math.sqrt(1-y*y);starPositions.push(Math.cos(a)*k*r,y*r,Math.sin(a)*k*r);}const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(starPositions,3));const stars=new T.Points(sg,new T.PointsMaterial({color:0xd9e5ed,size:1,sizeAttenuation:false,transparent:true,opacity:.8,fog:false}));scene.add(stars);
 const obstacleGroups=[],obstacleMats=[0xb4ff00,0xff004a].map(color=>new T.MeshBasicMaterial({color,side:T.DoubleSide})),openingMat=new T.MeshBasicMaterial({color:0x03070c});
-// Thin local architectural wings with a broad clear central route, not full chamber rings.
-const obstacleData=C.generate().cars;
-for(const c of obstacleData){const group=new T.Group();if(c.kind==='post'){orient(c.s,c.q,c.height/2);const block=new T.Mesh(cube,obstacleMats[c.tone]);block.position.copy(dummy.position);block.quaternion.copy(dummy.quaternion);block.scale.set(c.width,c.height,c.length);group.add(block);}else for(const side of [-1,1]){const pos=[],ix=[],steps=16;for(let i=0;i<=steps;i++){const d=side*C.mix(c.gap/2,c.span/2,i/steps),q=c.q+d/C.metric(c.s,c.q);for(const h of [0,c.height]){const p=C.aperturePoint(c,q,h);pos.push(p.x,p.y,p.z);}if(i<steps){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2);}}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(ix);geo.computeVertexNormals();group.add(new T.Mesh(geo,obstacleMats[c.tone]));
- const q=c.q+side*c.gap/2/C.metric(c.s,c.q);orient(c.s,q,c.height/2);const jamb=new T.Mesh(cube,openingMat);jamb.position.copy(dummy.position);jamb.quaternion.copy(dummy.quaternion);jamb.scale.set(.15,c.height,.45);group.add(jamb);}
+// Continuous thin photographic cut-through slabs. The image is the obstacle face,
+// not a sticker. UV repeats keep its aspect ratio at architectural scale.
+const obstacleData=C.generate().cars;const slabBack=[0x34545c,0x713e32].map(color=>new T.MeshBasicMaterial({color,side:T.DoubleSide}));
+for(const c of obstacleData){const group=new T.Group();
+ for(const side of [-1,1]){const pos=[],uv=[],ix=[],solidIx=[],steps=Math.ceil((c.span-c.gap)/2/1.4);
+ for(let i=0;i<=steps;i++){const d=side*C.mix(c.gap/2,c.span/2,i/steps),q=c.q+d/C.metric(c.s,c.q);
+ const height=Math.abs(d)<c.gap/2+12?c.height:1.4;for(const h of [0,height]){const p=C.aperturePoint(c,q,h);pos.push(p.x,p.y,p.z);uv.push((Math.abs(d)-c.gap/2)/(c.height*868/600),h/c.height);}
+ if(i<steps){const k=i*2,target=Math.abs(d)<c.gap/2+10?ix:solidIx;target.push(k,k+1,k+2,k+1,k+3,k+2);}}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix.concat(solidIx));geo.addGroup(0,ix.length,0);geo.addGroup(ix.length,solidIx.length,1);geo.computeVertexNormals();group.add(new T.Mesh(geo,[photoFace,slabBack[c.tone]]));
+ const edge=[];for(let i=0;i<=steps;i++){const d=side*C.mix(c.gap/2,c.span/2,i/steps);edge.push(vec(C.aperturePoint(c,c.q+d/C.metric(c.s,c.q),Math.abs(d)<c.gap/2+12?c.height:1.4)));}
+ group.add(new T.Line(new T.BufferGeometry().setFromPoints(edge),new T.LineBasicMaterial({color:c.tone?0xff8462:0xe4ff9c})));
+ const q=c.q+side*c.gap/2/C.metric(c.s,c.q);orient(c.s,q,c.height/2);const jamb=new T.Mesh(cube,obstacleMats[c.tone]);jamb.position.copy(dummy.position);jamb.quaternion.copy(dummy.quaternion);jamb.scale.set(.22,c.height,.45);group.add(jamb);
+ }
+ // Floor dashes lead through the real opening; no non-colliding decoy gap.
+ for(let z=-18;z<=8;z+=6){orient(c.s+z,c.q,.035);const guide=new T.Mesh(cube,cream);guide.position.copy(dummy.position);guide.quaternion.copy(dummy.quaternion);guide.scale.set(.14,.035,2.2);group.add(guide);}
  scene.add(group);obstacleGroups.push({c,group});}
 // Original coloured-sphere / illuminated-ring vocabulary, scaled to this tunnel.
 const sphereGeo=new T.SphereGeometry(.55,16,10),ringGeo=new T.TorusGeometry(.76,.035,4,24);
@@ -133,14 +148,17 @@ for(const token of C.collectibles(obstacleData)){const group=new T.Group();orien
  group.add(new T.Mesh(sphereGeo,tokenMats[token.risky?1:0]));
  for(let i=0;i<(token.risky?2:1);i++){const ring=new T.Mesh(ringGeo,tokenRing);ring.scale.setScalar(1+i*.24);group.add(ring);}
  scene.add(group);tokenMeshes.push({token,group});}
-function environment(s){let f=0,r=0;for(let z=Math.max(0,Math.floor((s-25)/25)*25);z<s+550;z+=25){const sec=C.chapter(z)[0];if((s<96*C.SPEED)!==(z<96*C.SPEED))continue;for(let k=0;k<4;k++){const q=k*Math.PI/2;put(fixtures,f++,z,q,.045,.075,.035,sec===0?16:7);}
- if(sec>=96)for(let k=0;k<4;k++)put(trims,r++,z,k*Math.PI/2+.35,.025,.12,.025,25.05);}
- done(fixtures,f);done(trims,r);for(const c of chunks)c.mesh.visible=c.end>s-45&&c.start<s+550&&((s<96*C.SPEED)===(c.start<96*C.SPEED));for(const r of ribs)r.line.visible=r.s>s-45&&r.s<s+550&&((s<96*C.SPEED)===(r.s<96*C.SPEED));for(const o of obstacleGroups)o.group.visible=o.c.s>s-15&&o.c.s<s+550&&((s<96*C.SPEED)===(o.c.s<96*C.SPEED));
- for(const {token,group} of tokenMeshes)group.visible=!state.collected.has(token.id)&&token.s>s-8&&token.s<s+400&&((s<96*C.SPEED)===(token.s<96*C.SPEED));
- for(const a of chamberFrames)a.mesh.visible=s>39*C.SPEED&&s<96*C.SPEED&&a.s>s-40&&a.s<s+550;
- hall.visible=s>39*C.SPEED&&s<96*C.SPEED;stars.visible=s>=96*C.SPEED;stars.position.copy(camera.position);}
+function environment(s){let f=0,r=0;for(let z=Math.max(0,Math.floor((s-25)/25)*25);z<s+550;z+=25){const sec=C.chapter(z)[0];if((s<48*C.SPEED)!==(z<48*C.SPEED))continue;for(let k=0;k<4;k++){const q=k*Math.PI/2;put(fixtures,f++,z,q,.045,.075,.035,sec===0?16:7);}
+ if(sec>=48)for(let k=0;k<4;k++)put(trims,r++,z,k*Math.PI/2+.35,.025,.12,.025,25.05);}
+ // Close, fixed surface studs provide parallax even in the enormous chamber.
+ for(let z=Math.max(0,Math.floor((s-15)/12)*12);z<s+230;z+=12){if((s<48*C.SPEED)!==(z<48*C.SPEED))continue;
+ for(let k=0;k<24;k++)put(trims,r++,z,k*C.TAU/24,.025,.10,.035,1.6);}
+ done(fixtures,f);done(trims,r);for(const c of chunks)c.mesh.visible=c.end>s-45&&c.start<s+550&&((s<48*C.SPEED)===(c.start<48*C.SPEED));for(const r of ribs)r.line.visible=r.s>s-45&&r.s<s+550&&((s<48*C.SPEED)===(r.s<48*C.SPEED));for(const o of obstacleGroups)o.group.visible=o.c.s>s-15&&o.c.s<s+550&&((s<48*C.SPEED)===(o.c.s<48*C.SPEED));
+ for(const {token,group} of tokenMeshes)group.visible=!state.collected.has(token.id)&&token.s>s-8&&token.s<s+400&&((s<48*C.SPEED)===(token.s<48*C.SPEED));
+ for(const a of chamberFrames)a.mesh.visible=s>19.5*C.SPEED&&s<48*C.SPEED&&a.s>s-40&&a.s<s+550;
+ hall.visible=s>19.5*C.SPEED&&s<48*C.SPEED;stars.visible=s>=48*C.SPEED;stars.position.copy(camera.position);}
 let captures=0,capturedChapter=-1;
-function reflect(dt){if(!ready)return;const chap=C.chapter(state.s)[0];if(chap===capturedChapter||chap===0)return;capturedChapter=chap;for(const m of mirrors)m.material=backing;const was=player.visible,hidden=[];player.visible=false;for(const o of [fixtures,trims,...ribs.map(r=>r.line)])if(o.visible){hidden.push(o);o.visible=false;}scene.traverse(o=>{if(o.visible&&o.material?.envMap===probe.texture){hidden.push(o);o.visible=false;}});probeCamera.position.copy(camera.position);try{probeCamera.update(renderer,scene);}finally{player.visible=was;for(const o of hidden)o.visible=true;for(const m of mirrors)m.material=silver;}captures++;}
+function reflect(dt){if(!ready)return;const chap=C.chapter(state.s)[0];if(chap===capturedChapter||chap===0)return;capturedChapter=chap;for(const m of mirrors)m.material=backing;const was=player.visible,hidden=[];player.visible=false;for(const o of [fixtures,trims,...ribs.map(r=>r.line)])if(o.visible){hidden.push(o);o.visible=false;}scene.traverse(o=>{if(o.visible&&o.material?.envMap===probe.texture){hidden.push(o);o.visible=false;}});probeCamera.position.copy(camera.position);try{probeCamera.update(renderer,scene);}finally{player.visible=was;for(const o of hidden)o.visible=true;for(const m of mirrors)m.material=m.userData.surfaceMaterial;}captures++;}
 const bodyGeo=new T.BoxGeometry(1,1,1),roofGeo=new T.BoxGeometry(1,1,1);const rp=roofGeo.attributes.position;for(let i=0;i<rp.count;i++)if(rp.getY(i)>0){rp.setX(i,rp.getX(i)*.8);rp.setZ(i,rp.getZ(i)*.73);}roofGeo.computeVertexNormals();
 const player=new T.Group();function part(geo,w,h,l,x,y,z,mat){const m=new T.Mesh(geo,mat);m.scale.set(w,h,l);m.position.set(x,y,z);player.add(m);}
 part(bodyGeo,C.W,.42,C.L,0,.46,0,phong(0x3f5b59));part(roofGeo,1.15,.4,1.55,0,.86,.1,phong(0x13212c));part(cube,1.05,.07,.03,0,.55,C.L/2+.02,new T.MeshBasicMaterial({color:0xee1308}));for(const x of [-.65,.65])for(const z of [-1.05,1.05])part(cube,.15,.45,.65,x,.25,z,phong(0x070a0c));scene.add(player);
@@ -157,9 +175,9 @@ window.addEventListener('blur',()=>{release();paused=true;});document.addEventLi
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?88:74;camera.updateProjectionMatrix();}window.addEventListener('resize',resize);resize();
 function placeCamera(dt,snap){const f=C.frame(state.s,state.q),p=vec(f.p),up=vec(f.up),fw=vec(f.forward);basis.makeBasis(vec(f.right),up,fw.clone().negate());player.quaternion.setFromRotationMatrix(basis);player.position.copy(p).addScaledVector(up,.03);
  const cp=C.cameraPose(state.s,state.q);camPos.copy(vec(cp.position));look.copy(vec(cp.look));camera.position.copy(camPos);basis.lookAt(camPos,look,vec(cp.up));targetQ.setFromRotationMatrix(basis);camera.quaternion.slerp(targetQ,snap?1:1-Math.exp(-dt/.045));sky.position.copy(camera.position);}
-function render(now){requestAnimationFrame(render);const dt=lastTime?Math.min((now-lastTime)/1000,.08):1/60;lastTime=now;if(started&&!paused){frameMs.push(dt*1000);if(frameMs.length>240)frameMs.shift();C.tick(state,dt,input);}placeCamera(dt,!started||state.justReset);$('transition').style.opacity=String(C.smooth(94.6,95.7,state.t)*(1-C.smooth(96.3,97.4,state.t)));environment(state.s);reflect(dt);
+function render(now){requestAnimationFrame(render);const dt=lastTime?Math.min((now-lastTime)/1000,.08):1/60;lastTime=now;if(started&&!paused){frameMs.push(dt*1000);if(frameMs.length>240)frameMs.shift();C.tick(state,dt,input);}placeCamera(dt,!started||state.justReset);$('transition').style.opacity=String(C.smooth(47.3,47.85,state.t)*(1-C.smooth(48.15,48.7,state.t)));environment(state.s);reflect(dt);
  const chapter=C.chapter(state.s);$('stage').textContent=chapter[2];$('hint').textContent=chapter[3];$('distance').textContent=(state.s/1000).toFixed(1)+' KM';$('score').textContent='RUN '+String(state.lap).padStart(2,'0')+' · '+state.hits+' CONTACT'+(state.hits===1?'':'S')+' · '+state.collected.size+' SPHERES';$('flash').style.opacity=state.phase==='retry'?Math.min(1,state.timer*1.6):0;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume driving':'Pause driving');$('notice').textContent=paused&&started?'PAUSED':state.phase==='retry'?state.reason+'\nTRY THAT APPROACH AGAIN':state.phase==='finish'?'RUN COMPLETE\n'+state.passes+' obstacles passed · '+state.hits+' contacts · '+state.collected.size+' spheres':'';
- renderer.render(scene,camera);if((render.frames=(render.frames||0)+1)%30===0){canvas.dataset.drive=JSON.stringify({t:state.t,q:state.q,velocity:state.velocity,hits:state.hits,passes:state.passes,phase:state.phase,input,paused,version:'5.0.0',spheres:state.collected.size,ready});canvas.dataset.performance=JSON.stringify({meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),frames:frameMs.length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,captures,pixelRatio:renderer.getPixelRatio()});}}
+ renderer.render(scene,camera);if((render.frames=(render.frames||0)+1)%30===0){canvas.dataset.drive=JSON.stringify({t:state.t,q:state.q,velocity:state.velocity,hits:state.hits,passes:state.passes,phase:state.phase,input,paused,version:'5.1.0',spheres:state.collected.size,ready});canvas.dataset.performance=JSON.stringify({meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),frames:frameMs.length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,captures,pixelRatio:renderer.getPixelRatio()});}}
 placeCamera(1,true);requestAnimationFrame(render);
 })();
 </script></body></html>
