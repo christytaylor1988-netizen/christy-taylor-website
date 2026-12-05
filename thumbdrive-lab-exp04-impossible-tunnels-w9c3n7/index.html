@@ -38,14 +38,18 @@ function chapter(s){const t=s/SPEED;return sections.find(a=>t>=a[0]&&t<a[1])||se
 function random(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 // Sparse authored apertures: no traffic and no random density escalation.
 function generate(){const cars=[],waves=[];
- // Two three-aperture bursts per environment; 6.5–8 seconds between bursts.
- const gates=[[5.5,.45],[8.5,1.5],[11.5,2.5],[18,.9],[21,-.3],[24,-1.4],
- [32,-.8],[35,-1.9],[38,-2.9],[45,1.7],[48,.6],[51,-.5],
- [61,.5],[64,1.6],[67,2.7],[74,-1.9],[77,-.8],[80,.3],
- [89,.6],[92,1.7],[95,2.8],[102,-1.8],[105,-.7],[108,.4]];
- for(const [meet,q] of gates){cars.push({id:cars.length,kind:'gate',meet,s:meet*SPEED,q,gap:7.0/radius(meet*SPEED),length:.45,height:3.2});waves.push({at:meet,q});}
- // Thin fragments sit inside selected bursts, leaving recovery passages empty.
- for(const i of [4,7,10,13,19,22]){const [meet,q]=gates[i];cars.push({id:cars.length,kind:'slab',meet:meet+1.5,s:(meet+1.5)*SPEED,q:q-.25,width:2.3,height:2.7,length:.32});}
+ // Eight four-aperture bursts. Extra encounters stay inside each burst;
+ // five seconds or more between bursts remain completely unobstructed.
+ const bursts=[[5,.45,2.5],[17.5,.9,-1.4],[31.5,-.8,-2.9],[44.5,1.7,-.5],
+ [60.5,.5,2.7],[73.5,-1.9,.3],[88.5,.6,2.8],[101.5,-1.8,.4]];
+ const gates=[];
+ for(let b=0;b<bursts.length;b++){const [at,from,to]=bursts[b];for(let j=0;j<4;j++){
+ const meet=at+j*2.5,q=mix(from,to,j/3),height=[2.8,3.4,4.1,3.6][(j+b)%4];
+ const c={id:cars.length,kind:'gate',meet,s:meet*SPEED,q,gap:7.0/radius(meet*SPEED),length:.45,height,tone:b%2};
+ cars.push(c);gates.push(c);waves.push({at:meet,q});}}
+ // Four substantial photographic fragments within alternate bursts.
+ for(const [k,i] of [5,13,21,29].entries()){const g=gates[i],meet=g.meet+1.25;
+ cars.push({id:cars.length,kind:'slab',meet,s:meet*SPEED,q:g.q-.65,width:[2.7,3.6,3.1,3.8][k],height:[3.2,4.1,3.7,4.4][k],length:.32,tone:g.tone});}
  cars.sort((a,b)=>a.s-b.s);return{cars,waves};}
 function pose(c,t){return{s:c.meet*SPEED,q:c.q,active:c.meet>t-1&&c.meet<t+12};}
 function obstacleHit(c,s,q){const distance=Math.abs(wrap(q-c.q))*metric(s,q),margin=W*.5+.16;
@@ -110,16 +114,16 @@ for(let s=56*C.SPEED;s<84*C.SPEED;s+=95){const c=C.centre(s);for(const side of [
 for(let i=0;i<16;i++){const s=(58+i*1.5)*C.SPEED,c=C.centre(s),g=new T.Group(),h=12+(i%3)*5,w=h*868/600;g.position.set(c.x+(i%2?1:-1)*(25+i%4*7),c.y+(i%4-1)*10,-s);g.rotation.y=(i%3-1)*.3;box(g,w,h,.6,0,0,0,phong(i%2?0x526965:0x9c7863));const face=new T.Mesh(new T.PlaneGeometry(w,h),photoFace);face.position.z=.32;g.add(face);hall.add(g);}
 // Tiny fixed stars; no per-frame particle allocation or coloured nebula.
 const starPositions=[],rng=C.random(4084);for(let i=0;i<1600;i++){const a=rng()*C.TAU,y=rng()*2-1,r=430+rng()*450,k=Math.sqrt(1-y*y);starPositions.push(Math.cos(a)*k*r,y*r,Math.sin(a)*k*r);}const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(starPositions,3));const stars=new T.Points(sg,new T.PointsMaterial({color:0xd9e5ed,size:1,sizeAttenuation:false,transparent:true,opacity:.8,fog:false}));scene.add(stars);
-const obstacleGroups=[],obstacleMat=new T.MeshBasicMaterial({color:0x080405,side:T.DoubleSide}),openingMat=new T.MeshBasicMaterial({color:0xffc36e});
+const obstacleGroups=[],obstacleMats=[0xb4ff00,0xff004a].map(color=>new T.MeshBasicMaterial({color,side:T.DoubleSide})),openingMat=new T.MeshBasicMaterial({color:0x03070c});
 function sector(c){const pos=[],ix=[],uv=[],steps=64,start=c.q+c.gap/2,span=C.TAU-c.gap;for(let i=0;i<=steps;i++){const q=start+span*i/steps;for(const h of [0,c.height]){const p=position(c.s,q,h);pos.push(p.x,p.y,p.z);uv.push(i/steps,h/c.height);}if(i<steps){const k=i*2;ix.push(k,k+1,k+2,k+1,k+3,k+2);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;}
 const obstacleData=C.generate().cars;
-for(const c of obstacleData){const group=new T.Group();if(c.kind==='gate'){
+for(const c of obstacleData){const group=new T.Group(),obstacleMat=obstacleMats[c.tone];if(c.kind==='gate'){
  const m=new T.Mesh(sector(c),obstacleMat);m.material.side=T.DoubleSide;group.add(m);
  // Lit aperture jambs show the actual collision-free window, never fake openings.
  for(const side of [-1,1]){orient(c.s,c.q+side*c.gap/2,c.height/2);const jamb=new T.Mesh(cube,openingMat);jamb.position.copy(dummy.position);jamb.quaternion.copy(dummy.quaternion);jamb.scale.set(.19,c.height,.55);group.add(jamb);}
  // Proportioned photograph on the broad opaque part; structural surround remains solid.
- const q=c.q+Math.PI;orient(c.s-.3,q,1.5);const face=new T.Mesh(new T.PlaneGeometry(3.65,3.65*600/868),photoFace);face.position.copy(dummy.position);face.quaternion.copy(dummy.quaternion);group.add(face);
- }else{orient(c.s,c.q,c.height/2);const block=new T.Mesh(cube,obstacleMat);block.position.copy(dummy.position);block.quaternion.copy(dummy.quaternion);block.scale.set(c.width,c.height,c.length);group.add(block);const face=new T.Mesh(new T.PlaneGeometry(c.width,c.width*600/868),photoFace);orient(c.s-.18,c.q,c.height/2);face.position.copy(dummy.position);face.quaternion.copy(dummy.quaternion);group.add(face);}
+ const q=c.q+Math.PI;orient(c.s-.3,q,c.height/2);const photoWidth=Math.min(3.65,c.height*.9*868/600);const face=new T.Mesh(new T.PlaneGeometry(photoWidth,photoWidth*600/868),photoFace);face.position.copy(dummy.position);face.quaternion.copy(dummy.quaternion);group.add(face);
+ }else{orient(c.s,c.q,c.height/2);const block=new T.Mesh(cube,obstacleMat);block.position.copy(dummy.position);block.quaternion.copy(dummy.quaternion);block.scale.set(c.width,c.height,c.length);group.add(block);const face=new T.Mesh(new T.PlaneGeometry(c.width*.76,c.width*.76*600/868),photoFace);orient(c.s-.18,c.q,c.height/2);face.position.copy(dummy.position);face.quaternion.copy(dummy.quaternion);group.add(face);}
  scene.add(group);obstacleGroups.push({c,group});}
 function environment(s){let f=0,r=0;for(let z=Math.floor((s-25)/19)*19;z<s+400;z+=19){const sec=C.chapter(z)[0];for(let k=0;k<4;k++){const q=k*Math.PI/2+.75;put(fixtures,f++,z,q,.035,.055,.035,sec>=56?4:13);}
  if(sec>=56)for(let k=0;k<8;k++)put(trims,r++,z,k*Math.PI/4,.02,.22,.025,19.05);}
@@ -145,7 +149,7 @@ function placeCamera(dt,snap){const f=C.frame(state.s,state.q),p=vec(f.p),up=vec
  camPos.copy(p).addScaledVector(up,2.7).addScaledVector(fw,-5.2);const ahead=C.frame(state.s+28,state.q);look.copy(vec(ahead.p)).addScaledVector(vec(ahead.up),1.05);camera.position.copy(camPos);basis.lookAt(camPos,look,up);targetQ.setFromRotationMatrix(basis);camera.quaternion.slerp(targetQ,snap?1:1-Math.exp(-dt/.045));sky.position.copy(camera.position);}
 function render(now){requestAnimationFrame(render);const dt=lastTime?Math.min((now-lastTime)/1000,.08):1/60;lastTime=now;if(started&&!paused){frameMs.push(dt*1000);if(frameMs.length>240)frameMs.shift();C.tick(state,dt,input);}placeCamera(dt,!started||state.justReset);environment(state.s);reflect(dt);
  const chapter=C.chapter(state.s);$('stage').textContent=chapter[2];$('hint').textContent=chapter[3];$('distance').textContent=(state.s/1000).toFixed(1)+' KM';$('score').textContent='RUN '+String(state.lap).padStart(2,'0')+' · '+state.hits+' CONTACT'+(state.hits===1?'':'S');$('flash').style.opacity=state.phase==='retry'?Math.min(1,state.timer*1.6):0;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume driving':'Pause driving');$('notice').textContent=paused&&started?'PAUSED':state.phase==='retry'?state.reason+'\nTRY THAT APPROACH AGAIN':state.phase==='finish'?'RUN COMPLETE\n'+state.passes+' obstacles passed · '+state.hits+' contacts':'';
- renderer.render(scene,camera);if((render.frames=(render.frames||0)+1)%30===0){canvas.dataset.drive=JSON.stringify({t:state.t,q:state.q,velocity:state.velocity,hits:state.hits,passes:state.passes,phase:state.phase,input,paused,version:'4.1.1',ready});canvas.dataset.performance=JSON.stringify({meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),frames:frameMs.length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,captures,pixelRatio:renderer.getPixelRatio()});}}
+ renderer.render(scene,camera);if((render.frames=(render.frames||0)+1)%30===0){canvas.dataset.drive=JSON.stringify({t:state.t,q:state.q,velocity:state.velocity,hits:state.hits,passes:state.passes,phase:state.phase,input,paused,version:'4.2.0',ready});canvas.dataset.performance=JSON.stringify({meanFrameMs:frameMs.reduce((a,b)=>a+b,0)/(frameMs.length||1),frames:frameMs.length,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,captures,pixelRatio:renderer.getPixelRatio()});}}
 placeCamera(1,true);requestAnimationFrame(render);
 })();
 </script></body></html>
