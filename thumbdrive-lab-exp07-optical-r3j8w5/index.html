@@ -208,29 +208,33 @@
 const SPEED=38,DURATION=60,W=1.35,L=3.35,EDGE=18,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
 function smooth(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
 const names=['INVISIBLE ARCHITECTURE','LIQUID GLASS','MIRROR FIELD'];
-function bank(s){return smooth(20,24,s/SPEED)*(1-smooth(35,39,s/SPEED))*.65;}
-function point(s,u,h=0){const k=bank(s),r=13,a=u/r,x=mix(u,r*Math.sin(a),k),y=k*r*(1-Math.cos(a)),tilt=k*a,cx=34*Math.sin(s/260)+12*Math.sin(s/650),dx=34/260*Math.cos(s/260)+12/650*Math.cos(s/650),n=Math.hypot(1,dx);return{x:cx+(x-h*Math.sin(tilt))/n,y:y+h*Math.cos(tilt),z:-s+(x-h*Math.sin(tilt))*dx/n};}
+function bank(s){return smooth(7,13,s/SPEED)*(1-smooth(44,51,s/SPEED))*.85;}
+function point(s,u,h=0){const k=bank(s),r=13,a=u/r,x=mix(u,r*Math.sin(a),k),y=k*r*(1-Math.cos(a)),tilt=k*a,cx=34*Math.sin(s/260)+12*Math.sin(s/650)+38*Math.sin(s/170),dx=34/260*Math.cos(s/260)+12/650*Math.cos(s/650)+38/170*Math.cos(s/170),n=Math.hypot(1,dx);return{x:cx+(x-h*Math.sin(tilt))/n,y:y+h*Math.cos(tilt),z:-s+(x-h*Math.sin(tilt))*dx/n};}
 const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z}),norm=a=>{let n=Math.hypot(a.x,a.y,a.z)||1;return{x:a.x/n,y:a.y/n,z:a.z/n};},cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
 function frame(s,u){const p=point(s,u),r=norm(sub(point(s,u+.01),point(s,u-.01))),f=norm(sub(point(s+.01,u),point(s-.01,u))),up=norm(cross(r,f));return{p,right:norm(cross(f,up)),up,forward:f};}
 function metric(s,u){const d=sub(point(s,u+.01),point(s,u-.01));return Math.hypot(d.x,d.y,d.z)/.02;}
-function generate(){const out=[],times=[3.8,6.3,8.8,12.8,15.3,17.8],targets=[[-5,5,-4,6,-5,3],[5,-5,6,-4,5,-5],[-5,5,-6,4,-5,4]];for(let zone=0;zone<3;zone++)for(let j=0;j<6;j++)out.push({id:out.length,zone,meet:zone*20+times[j],s:(zone*20+times[j])*SPEED,target:targets[zone][j],gap:7.2,variant:j});return out;}
-// Moving gates finish their lateral movement at least 1.4 seconds before arrival.
-function opening(o,t){const k=smooth(o.meet-3.5,o.meet-1.4,t),moving=o.variant===3||o.variant===5;return{centre:o.target+(moving?(1-k)*(o.target>0?-4:4):0),gap:o.gap,fold:0};}
+function generate(){const out=[],times=[3.8,6.3,8.8,12.8,15.3,17.8],targets=[[-7,1,8,3,-8,4],[-2,10,1,-10,-1,9],[2,-7,6,-2,8,0]],kinds=[['veil','split','arc','window','reverse','hinge'],['reverse','arc','window','veil','split','reverse'],['window','split','veil','hinge','arc','window']];for(let zone=0;zone<3;zone++)for(let j=0;j<6;j++)out.push({id:out.length,zone,meet:zone*20+times[j],s:(zone*20+times[j])*SPEED,target:targets[zone][j],gap:8.2,variant:j,kind:kinds[zone][j]});return out;}
+function opening(o,t){return{centre:o.target,gap:o.gap,fold:0};}
 function heightFor(p,o){return p.top;}
-function pieces(o,t){const op=opening(o,t),out=[];for(const side of [-1,1]){const lo=side<0?-EDGE:op.centre+op.gap/2,hi=side<0?op.centre-op.gap/2:EDGE,span=hi-lo;const n=(side<0?o.target-op.gap/2+EDGE:EDGE-o.target-op.gap/2)>15?2:1;for(let i=0;i<n;i++){const split=.4+.12*(o.variant%2),a=i===0?lo:lo+span*split+1.2,b=n===1?hi:i===0?lo+span*split-1.2:hi;out.push({a,b,w:b-a,side,i,angle:0,z:(side<0?-1:1)*(8+o.variant%3*4)+i*8,depth:o.zone===1?3.4:o.zone===2?1.6:2.2,top:16+((o.variant+i+(side>0?2:0))%4)*7,falling:false,pitch:0});}}
- // Reuse one existing footprint per encounter; no extra wall of obstacles.
- const side=o.target>0?-1:1,selected=out.filter(p=>p.side===side)[side<0?out.filter(p=>p.side===side).length-1:0];
- const w=7.6+(o.variant%3)*.4,bound=o.target+side*o.gap/2,falling=o.variant%2===1;
- Object.assign(selected,{a:side<0?bound-w:bound,b:side<0?bound:bound+w,w,fin:true,falling,depth:.62,top:14+(o.variant%3)*4,z:side<0?-10:10});
- const arrival=(o.s+selected.z)/SPEED;selected.fallAt=arrival-1.85;selected.cueAt=selected.fallAt-.35;
- selected.pitch=falling?smooth(selected.fallAt,selected.fallAt+.72,t)*Math.PI/2:0;
- return out;}
+function pieces(o,t){const out=[],l=o.target-o.gap/2,r=o.target+o.gap/2;
+ const glass=(a,b,z,top=25,base=0,optic=o.zone)=>{if(b-a<.1)return;out.push({a,b,w:b-a,z,top,base,depth:1.1,angle:0,fin:false,falling:false,pitch:0,optic});};
+ const photo=(a,b,z,top=19,yaw=0,falling=false)=>{a=Math.max(-EDGE,a);b=Math.min(EDGE,b);const fallAt=(o.s+z)/SPEED-1.85;out.push({a,b,w:b-a,z,top,base:0,depth:.62,angle:yaw,fin:true,falling,pitch:falling?smooth(fallAt,fallAt+.72,t)*Math.PI/2:0,fallAt,cueAt:fallAt-.35});};
+ // Each composition shares a generous clear corridor but reveals it at staggered depths.
+ // Photographs occupy a side or rear layer; glass often carries the collision challenge.
+ switch(o.kind){
+ case 'veil':glass(-EDGE,l,-16,29,0,1);glass(r,EDGE,8,15);photo(l-7,l-.6,24,22,.12);break;
+ case 'reverse':glass(-EDGE,l,10,16);glass(r,EDGE,-18,32,0,1);photo(r+.7,r+7.5,21,20,-.15);break;
+ case 'split':glass(-EDGE,l,-8,16);photo(r+.4,r+7,-22,17,-.12);photo(l-7,l-.7,23,23,.18);glass(r+5,EDGE,14,27,0,0);break;
+ case 'window':glass(-EDGE,l,-12,25);glass(r,EDGE,19,18,0,0);glass(l,r,-12,2.4,7.2,1);photo(l-8,l-.8,23,19,-.1);break;
+ case 'arc':glass(-EDGE,l,-8,22,0,1);glass(r,EDGE,17,12);photo(l-7.5,l-.7,24,24,.22);break;
+ case 'hinge':glass(-EDGE,l,8,23);glass(r+5,EDGE,18,17,0,0);photo(r,r+7.6,-10,18,0,true);break;
+ }return out;}
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,scale=(a,k)=>({x:a.x*k,y:a.y*k,z:a.z*k}),add=(a,b)=>({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z});
 // The renderer and collision share this rigid hinge pose, including on banked ground.
-function finPose(p,o){const f=frame(o.s+p.z,(p.a+p.b)/2),cs=Math.cos(p.pitch),sn=Math.sin(p.pitch),up=add(scale(f.up,cs),scale(f.forward,-sn)),forward=add(scale(f.forward,cs),scale(f.up,sn)),anchor=add(f.p,scale(f.up,p.depth/2));return{anchor,centre:add(anchor,scale(up,p.top/2)),right:f.right,up,forward};}
+function finPose(p,o){const f=frame(o.s+p.z,(p.a+p.b)/2),ca=Math.cos(p.angle),sa=Math.sin(p.angle),right=add(scale(f.right,ca),scale(f.forward,sa)),ahead=add(scale(f.forward,ca),scale(f.right,-sa)),cs=Math.cos(p.pitch),sn=Math.sin(p.pitch),up=add(scale(f.up,cs),scale(ahead,-sn)),forward=add(scale(ahead,cs),scale(f.up,sn)),anchor=add(f.p,scale(f.up,p.depth/2));return{anchor,centre:add(anchor,scale(up,p.top/2)),right,up,forward};}
 function hitFin(p,s,u,o,body){const pose=finPose(p,o),f=frame(s,u),centre=add(f.p,scale(f.up,(body.centreY===undefined?(body.height||1.08)/2:body.centreY)+.03)),delta=sub(centre,pose.centre),aa=[pose.right,pose.up,pose.forward],bb=[f.right,f.up,f.forward],ah=[p.w/2,p.top/2,p.depth/2],bh=[(body.width||W)/2+.08,(body.height||1.08)/2,(body.length||L)/2];
  for(const axis of [...aa,...bb,...aa.flatMap(a=>bb.map(b=>cross(a,b)))]){if(dot(axis,axis)<1e-12)continue;const ra=aa.reduce((r,a,i)=>r+ah[i]*Math.abs(dot(a,axis)),0),rb=bb.reduce((r,b,i)=>r+bh[i]*Math.abs(dot(b,axis)),0);if(Math.abs(dot(delta,axis))>ra+rb)return false;}return true;}
-function hitPiece(piece,s,u,o,body={}){if(piece.fin)return hitFin(piece,s,u,o,body);if(piece.baseFraction>0)return false;const bw=body.width||W,bl=body.length||L,bh=body.height||1.08,cy=body.centreY===undefined?bh/2:body.centreY;
+function hitPiece(piece,s,u,o,body={}){if(piece.fin)return hitFin(piece,s,u,o,body);const bh0=body.height||1.08,cy0=body.centreY===undefined?bh0/2:body.centreY;if((piece.base||0)>cy0+bh0/2+.1)return false;if(piece.baseFraction>0)return false;const bw=body.width||W,bl=body.length||L,bh=body.height||1.08,cy=body.centreY===undefined?bh/2:body.centreY;
  if(piece.falling){if(Math.abs(u-(piece.a+piece.b)/2)>piece.w/2+bw/2+.08)return false;const h=heightFor(piece,o),a=piece.pitch,cs=Math.cos(a),sn=Math.sin(a),ds=s-(o.s+piece.z-h/2*sn),dy=cy-h/2*cs,hl=bl/2,hy=bh/2,hd=piece.depth/2,hh=h/2;
  return Math.abs(ds)<=hd*cs+hh*sn+hl&&Math.abs(dy)<=hd*sn+hh*cs+hy&&Math.abs(ds*cs+dy*sn)<=hd+hl*cs+hy*sn&&Math.abs(-ds*sn+dy*cs)<=hh+hl*sn+hy*cs;}
 const c=(piece.a+piece.b)/2,ca=Math.cos(piece.angle),sa=Math.sin(piece.angle),dx=u-c,dz=s-(o.s+piece.z),hw=piece.w/2,hd=piece.depth/2,vw=bw/2+.08,vl=bl/2;
@@ -267,7 +271,7 @@ for(let start=-76;start<C.DURATION*C.SPEED+120;start+=38){const pos=[],ix=[];for
 const trimMat=new T.MeshBasicMaterial({color:0xb9c4a4}),trims=new T.InstancedMesh(cube,trimMat,500);trims.frustumCulled=false;scene.add(trims);
 function marks(s){let n=0;for(let z=Math.floor((s-12)/12)*12;z<s+350;z+=12)for(const u of [-18,18]){place(dummy,z,u,.04);dummy.scale.set(.09,.07,5);dummy.updateMatrix();trims.setMatrixAt(n++,dummy.matrix);}trims.count=n;trims.instanceMatrix.needsUpdate=true;for(const f of floorChunks)f.mesh.visible=f.start>s-60&&f.start<s+560;}
 const player=new T.Group();const carMat=new T.MeshPhongMaterial({color:0xc2c9b6,shininess:80}),glass=new T.MeshPhongMaterial({color:0x172b32,shininess:100});function part(w,h,d,y,z,mat){const m=new T.Mesh(cube,mat);m.scale.set(w,h,d);m.position.set(0,y,z);player.add(m);}part(C.W,.4,C.L,.45,0,carMat);part(1.12,.4,1.5,.83,.1,glass);part(1.05,.07,.04,.54,C.L/2,new T.MeshBasicMaterial({color:0xff3a17}));scene.add(player);
-let state=C.makeState(),started=false,paused=false,input=0,pointer=null,anchor=0,last=0,keys=new Set(),photos=[],encounters=[],scenery=[],tokens=[],frameMs=[],buildId='7.1.0';const targetQ=new T.Quaternion();
+let state=C.makeState(),started=false,paused=false,input=0,pointer=null,anchor=0,last=0,keys=new Set(),photos=[],encounters=[],scenery=[],tokens=[],frameMs=[],buildId='7.2.0';const targetQ=new T.Quaternion();
 function texture(photo){if(!photo.texture){photo.texture=new T.CanvasTexture(photo.canvas);photo.texture.encoding=T.sRGBEncoding;photo.texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());photo.material=new T.MeshBasicMaterial({map:photo.texture,side:T.DoubleSide});photo.back=new T.MeshPhongMaterial({color:photo.colour,shininess:65,side:T.DoubleSide});}return photo.material;}
 
 // One bounded, half-resolution background capture is shared by all optical surfaces.
@@ -303,11 +307,12 @@ gl_FragColor=vec4(colour,1.);
 }`;
 function opticalMaterial(photo,zone){texture(photo);const m=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{backdrop:{value:capture.texture},panorama:{value:photo.texture},resolution:{value:new T.Vector2()},panoShape:{value:new T.Vector2(800,216)},clock:{value:0},mode:{value:zone},reflected:{value:0}},side:T.DoubleSide});opticalMaterials.push(m);return m;}
 function finMaterials(photo,g,p){texture(photo);const uv=g.attributes.uv,ratio=p.w/(p.top*photo.aspect);for(let i=16;i<24;i++){uv.setX(i,.5+(uv.getX(i)-.5)*Math.min(1,ratio));uv.setY(i,.5+(uv.getY(i)-.5)*Math.min(1,1/ratio));}uv.needsUpdate=true;g.clearGroups();g.addGroup(0,24,1);g.addGroup(24,12,0);return[photo.material,photo.back];}
-function pieceGeometry(o,p){if(p.fin){const g=new T.BoxGeometry(p.w,p.top,p.depth);g.translate(0,p.top/2,0);return g;}const g=new T.BoxGeometry(p.w,p.top,p.depth,6,12,2),a=g.attributes.position;
-// Irregular upper silhouettes stay inside the honest, full-width collision footprint.
-for(let i=0;i<a.count;i++){const y=a.getY(i)+p.top/2,f=y/p.top;let x=a.getX(i);x*=1-f*(o.zone===0?.16:o.zone===1?.08:0);if(o.zone===0)x+=Math.sin(f*5+o.variant)*p.w*.025*f;const z=a.getZ(i)+(o.zone===1?Math.sin(f*Math.PI)*C.smooth(3,8,y)*2.8*Math.cos(x/p.w*2):0);a.setXYZ(i,x,y,z);}g.computeVertexNormals();return g;}
-function updateEncounter(e,t){const pp=C.pieces(e.o,t);if(!e.parts.length){for(const p of pp){const g=pieceGeometry(e.o,p),mesh=new T.Mesh(g,p.fin?finMaterials(e.photo,g,p):e.mat),edge=new T.LineSegments(new T.EdgesGeometry(g,28),new T.LineBasicMaterial({color:e.o.zone===2?0xb8c5b2:0xd3edc4,transparent:true,opacity:.6})),base=new T.Mesh(cube,new T.MeshBasicMaterial({color:0x354b47}));mesh.add(edge);(p.fin?e.fins:e.group).add(mesh);(p.fin?e.fins:e.group).add(base);if(!p.fin)mesh.onBeforeRender=(r)=>{const rt=r.getRenderTarget();e.mat.uniforms.resolution.value.set(rt?rt.width:r.domElement.width,rt?rt.height:r.domElement.height);e.mat.uniforms.reflected.value=rt?1:0;e.mat.uniformsNeedUpdate=true;};e.parts.push({mesh,base,width:p.w});}}
- pp.forEach((p,i)=>{const {mesh,base}=e.parts[i];mesh.scale.x=p.w/e.parts[i].width;if(p.fin){const pose=C.finPose(p,e.o);mesh.position.copy(v(pose.anchor));basis.makeBasis(v(pose.right),v(pose.up),v(pose.forward).negate());mesh.quaternion.setFromRotationMatrix(basis);}else place(mesh,e.o.s+p.z,(p.a+p.b)/2,0);place(base,e.o.s+p.z,(p.a+p.b)/2,.11);base.scale.set(p.w,.22,p.depth+.12);base.material.color.setHex(p.falling&&t>=p.cueAt&&t<p.fallAt+.72?0xffbc62:p.fin?0xbbc7ad:0x354b47);});e.lastT=t;}
+function pieceGeometry(o,p){if(p.fin){const g=new T.BoxGeometry(p.w,p.top,p.depth);g.translate(0,p.top/2,0);return g;}const g=new T.BoxGeometry(p.w,p.top,p.depth,6,12,2),a=g.attributes.position,upper=C.frame(o.s+p.z,(p.a+p.b)/2).up;
+// Bases follow the bank. Upper glass extends on one consistent normal so tall surfaces
+// cannot invert where the inward normals of the curved road converge.
+for(let i=0;i<a.count;i++){const y=a.getY(i)+p.top/2,f=y/p.top;let x=a.getX(i);x*=1-f*(o.zone===0?.16:o.zone===1?.08:0);if(o.zone===0)x+=Math.sin(f*5+o.variant)*p.w*.025*f;const z=a.getZ(i)+(o.zone===1?Math.sin(f*Math.PI)*C.smooth(3,8,y)*2.8*Math.cos(x/p.w*2):0);const h=y+(p.base||0),extra=Math.max(0,h-3),pt=C.point(o.s+p.z+z,(p.a+p.b)/2+x,Math.min(h,3));a.setXYZ(i,pt.x+upper.x*extra,pt.y+upper.y*extra,pt.z+upper.z*extra);}g.computeVertexNormals();return g;}
+function updateEncounter(e,t){const pp=C.pieces(e.o,t);if(!e.parts.length){for(const p of pp){const g=pieceGeometry(e.o,p),mesh=new T.Mesh(g,p.fin?finMaterials(e.photo,g,p):e.mat),edge=new T.LineSegments(new T.EdgesGeometry(g,28),new T.LineBasicMaterial({color:e.o.zone===2?0xb8c5b2:0xd3edc4,transparent:true,opacity:.6})),base=new T.Mesh(p.fin?cube:pieceGeometry({...e.o,zone:2},{...p,top:.14,base:0,depth:p.depth+.1}),new T.MeshBasicMaterial({color:0x354b47}));mesh.add(edge);(p.fin?e.fins:e.group).add(mesh);(p.fin?e.fins:e.group).add(base);if(!p.fin)mesh.onBeforeRender=(r)=>{const rt=r.getRenderTarget();e.mat.uniforms.resolution.value.set(rt?rt.width:r.domElement.width,rt?rt.height:r.domElement.height);e.mat.uniforms.reflected.value=rt?1:0;e.mat.uniforms.mode.value=p.optic;e.mat.uniformsNeedUpdate=true;};e.parts.push({mesh,base,width:p.w});}}
+ pp.forEach((p,i)=>{const {mesh,base}=e.parts[i];mesh.scale.x=p.w/e.parts[i].width;if(p.fin){const pose=C.finPose(p,e.o);mesh.position.copy(v(pose.anchor));basis.makeBasis(v(pose.right),v(pose.up),v(pose.forward).negate());mesh.quaternion.setFromRotationMatrix(basis);}else{mesh.position.set(0,0,0);mesh.quaternion.identity();}if(p.fin){place(base,e.o.s+p.z,(p.a+p.b)/2,.11);base.scale.set(p.w,.22,p.depth+.12);}else base.visible=!(p.base>0);base.material.color.setHex(p.falling&&t>=p.cueAt&&t<p.fallAt+.72?0xffbc62:p.fin?0xbbc7ad:0x354b47);});e.lastT=t;}
 let horizon;
 function build(collection){photos=collection;const landscape=photos.filter(p=>p.aspect>1.25&&['landscape','nature'].includes(p.category))[0]||photos.reduce((a,b)=>a.aspect>b.aspect?a:b);texture(landscape);
  // One coherent photographic horizon holds for the entire minute. Two mirrored copies
