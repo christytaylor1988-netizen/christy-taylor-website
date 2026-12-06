@@ -1,0 +1,6 @@
+THUMBDRIVE LAB — EXP08: LIMINAL WORLDS
+Version: 8.0.0
+Source: aac40eea39205b25d788485c3cadd9b49afa80c0
+Based on preserved EXP07 V2: 829141b8b5ce933b83d158608fee35a40c1fa7ec
+Built: 6 December 2026
+No changes to other experiments or the main game.
