@@ -1,8 +1,8 @@
 {
   "experiment": 7,
   "name": "OPTICAL ARCHITECTURE V2",
-  "version": "7.3.0",
-  "sourceCheckpoint": "be4f45bfc6afb55926da726e9cb95dd88742bcc3",
-  "preservedBaseline": "99285fa89f2631825966a352d215532540be9eda",
+  "version": "7.3.1",
+  "sourceCheckpoint": "829141b8b5ce933b83d158608fee35a40c1fa7ec",
+  "preservedBaseline": "be4f45bfc6afb55926da726e9cb95dd88742bcc3",
   "durationSeconds": 30
 }
