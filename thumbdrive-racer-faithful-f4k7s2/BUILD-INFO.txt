@@ -1,0 +1,10 @@
+{
+  "project": "THUMBDRIVE RACER \u2014 Faithful Integration",
+  "scope": "Stages 1\u20134: original world / one rotational LAB passage / original world",
+  "original_source": "e98e4bd",
+  "source_commit": "94fd5b92d61da6b3f0bcc159ccdad203ee888add",
+  "preview_url": "https://christytaylor.co.uk/thumbdrive-racer-faithful-f4k7s2/",
+  "automated_tests": 423,
+  "physical_iphone_tested": false,
+  "index_sha256": "e4223e611cc446a9b414396361413abe0319da8788f0d4ded6bb0ad94ee86ecd"
+}
