@@ -1,1 +1,11 @@
-{"experiment":6,"name":"PHOTOGRAPHIC SCULPTURE","version":"6.0.0","source_checkpoint":"eddddb2","duration_seconds":80,"default_photographs":24,"personal_photos":"device-local only","physical_iphone_tested":false}
+{
+  "experiment": 6,
+  "name": "PHOTOGRAPHIC SCULPTURE",
+  "version": "6.1.0",
+  "duration_seconds": 80,
+  "encounters": 20,
+  "default_photographs": 24,
+  "personal_photos": "device-local only",
+  "physical_iphone_tested": false,
+  "source_checkpoint": "85ded863c770a6fb0c13b335c38c2acc38bac109"
+}
