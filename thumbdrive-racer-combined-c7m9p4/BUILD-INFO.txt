@@ -2,9 +2,9 @@
   "project": "THUMBDRIVE RACER \u2014 Combined Survival Preview",
   "scope": "Actual original RACER plus recurring approved LAB architecture and encounters",
   "original_source": "e98e4bd55a92cb172913e60dbba67abf6598d555",
-  "source_commit": "980e8d37e16669b7fa8285f32b89da91d1b588ff",
+  "source_commit": "3cef8a2950c1327706c9085b477d6d4ebc12adc1",
   "preview_url": "https://christytaylor.co.uk/thumbdrive-racer-combined-c7m9p4/",
   "lab_route_fraction": 0.48623853211009177,
   "physical_iphone_tested": false,
-  "index_sha256": "a850a7fe72f23faa3274128afc8d1c4e096d8e41c11731694bef7c3638337021"
+  "index_sha256": "a66d67a6bd09e7d9500fd6521fd46fd9749dfffcf3a49009f5d7bdeb4b144b5e"
 }
