@@ -229,17 +229,24 @@ function frame(s,q){const p=surface(s,q),r=norm(sub(surface(s,q+.001),surface(s,
 function point(s,q,h=0){const f=frame(s,q);return add(f.p,scale(f.up,h));}
 function suspended(s,side){return{s,x:side*5,y:profile(s).h-10,w:10,d:14,h:8,roof:6};}
 function section(s){return Math.min(2,Math.max(0,Math.floor(s/SPEED/10)));}
-function generate(){const beats=[[2.5,-.32],[4.3,.36],[6.95,-.4],[8.7,.27],[12.1,.22],[13.9,-.32],[16.5,.45],[18.3,-.06],[22.15,.63],[24.3,1.63],[26.65,2.7],[28.95,3.75]];
- return beats.map(([meet,target],id)=>({id,meet,s:meet*SPEED,target,gap:id<8?8.8:9.8,zone:Math.floor(id/4),skew:[9,-7,6,-10][id%4],height:[3.5,4.5,3.9,5.2][id%4],photoSide:id%2?1:-1,photoWidth:[8,12,5.5,9][id%4],falling:id===2||id===6,fallDirection:id===6?-1:1,fallDuration:id===6?.64:.76}));}
+function generate(){const beats=[[2.5,-.32],[4.3,.36],[6.95,-.4],[8.7,.27],[12.1,.22],[14.05,-.32],[16.5,.45],[18.3,-.06],[22.15,.63],[24.3,1.45],[26.65,2.5],[28.95,3.55]];
+ return beats.map(([meet,target],id)=>{const gap=id<8?9.2:10.2,offsets=id<8?[0,1.52,3.18,4.73]:[[0,1.52,3.77],[0,1.5,3.6],[0,1.45,3.35],[0,1.35,3.383185]][id-8];
+ const gaps=offsets.map((d,k)=>({q:target+d+(id<8&&k>0?Math.sin(id*1.7+k)*.07:0),width:gap+[0,-.25,.45,-.1][k],headroom:4.15+(k%2)*.3}));
+ return{id,meet,s:meet*SPEED,target,gap,gaps,zone:Math.floor(id/4),depth:1.6,skew:[9,-7,6,-10][id%4],height:[3.5,4.5,3.9,5.2][id%4],photoSide:id%2?1:-1,photoWidth:[8,12,5.5,9][id%4],falling:id===2||id===6,fallDirection:id===6?-1:1,fallDuration:id===6?.64:.76};});}
 function gateS(o,q){return o.s+Math.sin(q-o.target)*o.skew;}
-function gatePoint(o,q,h=0){return point(gateS(o,q),q,h);}
-function gateHeight(o,q){const d=Math.abs(wrap(q-o.target))*metric(o.s);return mix(o.height,1.2,smooth(o.gap/2+6,o.gap/2+12,d));}
+function gatePoint(o,q,h=0,dz=0){return point(gateS(o,q)+dz,q,h);}
+// The lower boundary rises into rounded U-shaped portals; the upper boundary
+// follows those portals to form the inward-reaching arms in the reference drawing.
+function gateBand(o,q){let low=0;for(const g of o.gaps){const d=Math.abs(wrap(q-g.q))*metric(o.s),edge=g.width/2;low=Math.max(low,g.headroom*(1-smooth(edge-.85,edge,d)));}
+ const base=2.6+1.0*(.5+.5*Math.sin(q*3+o.id*.9));return{low,high:Math.max(base,low+1.4+.35*Math.sin(q*2+o.id))};}
+function gateHeight(o,q){return gateBand(o,q).high;}
 function fin(o,t){if(!o.falling)return null;const q=o.target+o.photoSide*(o.gap/2+3.1)/metric(o.s),s=o.s-13,height=o.zone===2?8.5:9,fallAt=(s-(o.fallDirection>0?height:0))/SPEED-1.05-o.fallDuration;
  return{s,q,w:5.2,top:height,depth:.62,pitch:smooth(fallAt,fallAt+o.fallDuration,t)*PI/2*o.fallDirection,fallAt,cueAt:fallAt-.32,duration:o.fallDuration};}
 function finPose(p){const f=frame(p.s,p.q),cs=Math.cos(p.pitch),sn=Math.sin(p.pitch),up=add(scale(f.up,cs),scale(f.forward,-sn)),forward=add(scale(f.forward,cs),scale(f.up,sn)),anchor=add(f.p,scale(f.up,p.depth/2));return{anchor,centre:add(anchor,scale(up,p.top/2)),right:f.right,up,forward};}
 function hitFin(p,s,q,body={}){const pose=finPose(p),f=frame(s,q),centre=add(f.p,scale(f.up,(body.centreY===undefined?(body.height||1.08)/2:body.centreY)+.03)),delta=sub(centre,pose.centre),aa=[pose.right,pose.up,pose.forward],bb=[f.right,f.up,f.forward],ah=[p.w/2,p.top/2,p.depth/2],bh=[(body.width||W)/2+.08,(body.height||1.08)/2,(body.length||L)/2];
  for(const axis of [...aa,...bb,...aa.flatMap(a=>bb.map(b=>cross(a,b)))]){if(dot(axis,axis)<1e-12)continue;const ra=aa.reduce((r,a,i)=>r+ah[i]*Math.abs(dot(a,axis)),0),rb=bb.reduce((r,b,i)=>r+bh[i]*Math.abs(dot(b,axis)),0);if(Math.abs(dot(delta,axis))>ra+rb)return false;}return true;}
-function hitGate(o,s,q,body={}){const d=Math.abs(wrap(q-o.target))*metric(o.s),width=(body.width||W)/2+.16,length=(body.length||L)/2+.35,low=(body.centreY===undefined?(body.height||1.08)/2:body.centreY)-(body.height||1.08)/2;if(low>gateHeight(o,q))return false;return Math.abs(s-gateS(o,q))<length&&d>o.gap/2-width;}
+function hitGate(o,s,q,body={}){const width=(body.width||W)/2+.16,length=(body.length||L)/2+.35+o.depth/2,h=body.height||1.08,cy=body.centreY===undefined?h/2+.03:body.centreY;
+ for(const lateral of [-width,0,width]){const u=q+lateral/metric(o.s),band=gateBand(o,u);if(Math.abs(s-gateS(o,u))<length&&cy+h/2>=band.low&&cy-h/2<=band.high)return true;}return false;}
 function obstacleHit(o,s,q,t,body={}){if((s<JOIN)!==(o.s<JOIN))return false;return hitGate(o,s,q,body)||(o.falling&&hitFin(fin(o,t),s,q,body));}
 function steering(s,u,v,dt,input){v+=(clamp(input,-1,1)*20-v)*(1-Math.exp(-dt/(input===0?.07:.115)));return{u:u+v/metric(s)*dt,v};}
 function cameraPose(s,q,obstacles=[],t=s/SPEED){let follow=5.2;const body={width:.35,length:.35,height:.35,centreY:2.7};for(const d of [5.2,3,1,.2]){follow=d;if(!obstacles.some(o=>Math.abs(o.s-s)<50&&obstacleHit(o,s-d,q,t,body)))break;}const cs=s<JOIN?Math.min(s-follow,JOIN-.01):Math.max(JOIN+.01,s-follow),ahead=s<JOIN?Math.min(s+28,JOIN-.01):s+28,f=frame(cs,q);return{position:point(cs,q,2.7),look:point(ahead,q,1.05),up:f.up,follow};}
@@ -251,7 +258,7 @@ function step(st,dt,input){if(st.phase==='finish')return;if(st.phase==='retry'){
  for(const o of st.obstacles)if(Math.abs(st.t-(o.meet-.6))<L/SPEED&&Math.abs(wrap(st.u-o.target))*metric(st.s)<1.2)st.collected.add(o.id);
  st.passes=st.obstacles.filter(o=>st.s>o.s+15).length;if(!st.history.length||st.t-st.history[st.history.length-1].t>.08){st.history.push({t:st.t,s:st.s,u:st.u});st.history=st.history.filter(x=>x.t>st.t-3.5);}if(st.t>=DURATION)st.phase='finish';}
 function tick(st,dt,input){st.snap=false;dt=clamp(dt,0,.08);while(dt>1e-8){const h=Math.min(dt,1/120);step(st,h,input);dt-=h;}}
-const api={PI,TAU,SPEED,DURATION,W,L,JOIN,clamp,mix,smooth,wrap,names,profile,perimeter,metric,crossPoint,centre,axis,surface,frame,point,suspended,section,generate,gateS,gatePoint,gateHeight,fin,finPose,hitFin,hitGate,obstacleHit,steering,cameraPose,makeState,tick};root.SculptureCourse=api;if(typeof module!=='undefined')module.exports=api;
+const api={PI,TAU,SPEED,DURATION,W,L,JOIN,clamp,mix,smooth,wrap,names,profile,perimeter,metric,crossPoint,centre,axis,surface,frame,point,suspended,section,generate,gateS,gatePoint,gateBand,gateHeight,fin,finPose,hitFin,hitGate,obstacleHit,steering,cameraPose,makeState,tick};root.SculptureCourse=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
 </script><script>/* Adapted from THUMBDRIVE pgImport: browser-only decode, bounded working canvases,
    object URL cleanup. No uploads, persistent personal storage, or remote classifier. */
@@ -272,7 +279,7 @@ const floorMat=new T.MeshPhongMaterial({color:0x263d3b,transparent:true,opacity:
 const trimMat=new T.MeshBasicMaterial({color:0xa0b5ac}),trims=new T.InstancedMesh(cube,trimMat,700);trims.frustumCulled=false;scene.add(trims);
 function marks(s){let n=0;for(let z=Math.max(0,Math.floor((s-12)/12)*12);z<s+330;z+=12){if((z<C.JOIN)!==(s<C.JOIN))continue;for(let k=0;k<12;k++){place(dummy,z,k*C.TAU/12,.025);dummy.scale.set(.055,.035,2.4);dummy.updateMatrix();trims.setMatrixAt(n++,dummy.matrix);}}trims.count=n;trims.instanceMatrix.needsUpdate=true;for(const a of architecture)a.mesh.visible=a.end>s-30&&a.start<s+390&&((s<C.JOIN)===(a.start<C.JOIN));}
 const player=new T.Group();const carMat=new T.MeshPhongMaterial({color:0xc2c9b6,shininess:80}),glass=new T.MeshPhongMaterial({color:0x172b32,shininess:100});function part(w,h,d,y,z,mat){const m=new T.Mesh(cube,mat);m.scale.set(w,h,d);m.position.set(0,y,z);player.add(m);}part(C.W,.4,C.L,.45,0,carMat);part(1.12,.4,1.5,.83,.1,glass);part(1.05,.07,.04,.54,C.L/2,new T.MeshBasicMaterial({color:0xff3a17}));scene.add(player);
-let state=C.makeState(),started=false,paused=false,input=0,pointer=null,anchor=0,last=0,keys=new Set(),photos=[],encounters=[],scenery=[],tokens=[],frameMs=[],buildId='8.0.0',reviewInput=null;const targetQ=new T.Quaternion();
+let state=C.makeState(),started=false,paused=false,input=0,pointer=null,anchor=0,last=0,keys=new Set(),photos=[],encounters=[],scenery=[],tokens=[],frameMs=[],buildId='8.1.0',reviewInput=null;const targetQ=new T.Quaternion();
 function texture(photo){if(!photo.texture){photo.texture=new T.CanvasTexture(photo.canvas);photo.texture.encoding=T.sRGBEncoding;photo.texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());photo.material=new T.MeshBasicMaterial({map:photo.texture,side:T.DoubleSide});photo.back=new T.MeshPhongMaterial({color:photo.colour,shininess:65,side:T.DoubleSide});}return photo.material;}
 
 // One bounded, half-resolution background capture is shared by all optical surfaces.
@@ -358,9 +365,48 @@ function photoBuilding(s,side,photo,upside=false){texture(photo);const floating=
  localMesh(group,s,x,y);group.rotateY(side*Math.PI/2);if(upside)group.rotateZ(Math.PI);
  register(group,s-d,s+d,finRoot);
 }
+// Static neighbourhood blocks are merged by material: roofs, facades, window
+// frames, trees and fences remain detailed without a draw call for each part.
+function mergeVillage(root){root.updateMatrixWorld(true);const buckets=new Map(),p=new T.Vector3(),n=new T.Vector3();root.traverse(mesh=>{if(!mesh.isMesh)return;const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone(),normalMatrix=new T.Matrix3().getNormalMatrix(mesh.matrixWorld),m=mesh.material;let b=buckets.get(m);if(!b){b={pos:[],normal:[],uv:[]};buckets.set(m,b);}for(let i=0;i<g.attributes.position.count;i++){p.fromBufferAttribute(g.attributes.position,i).applyMatrix4(mesh.matrixWorld);n.fromBufferAttribute(g.attributes.normal,i).applyMatrix3(normalMatrix).normalize();b.pos.push(p.x,p.y,p.z);b.normal.push(n.x,n.y,n.z);b.uv.push(g.attributes.uv?g.attributes.uv.getX(i):0,g.attributes.uv?g.attributes.uv.getY(i):0);}g.dispose();});const result=new T.Group();for(const [mat,b] of buckets){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.normal,3));g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));result.add(new T.Mesh(g,mat));}return result;}
+function gardenStrip(a,b,x0,x1,y,mat){const pos=[],uv=[],ix=[],ns=Math.ceil((b-a)/8);for(let j=0;j<=ns;j++){const s=C.mix(a,b,j/ns),f=C.axis(s),c=C.centre(s);for(const x of [x0,x1]){pos.push(c.x+f.right.x*x,y,c.z+f.right.z*x);uv.push(x/8,s/8);}if(j<ns){const k=j*2;ix.push(k,k+1,k+2,k+1,k+3,k+2);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();register(new T.Mesh(g,mat),a,b);}
+function makeSuburb(grass,ceiling){
+ const cream=new T.MeshPhongMaterial({color:0xdacdb6,shininess:18}),brick=new T.MeshPhongMaterial({color:0xa87961,shininess:15}),roofMat=new T.MeshPhongMaterial({color:0x394550,shininess:45}),frameMat=new T.MeshPhongMaterial({color:0xe6e6cc}),doorMat=new T.MeshPhongMaterial({color:0x304a4b}),trunkMat=new T.MeshPhongMaterial({color:0x615143}),leafMat=new T.MeshPhongMaterial({color:0x3e6c43,flatShading:true}),leafLight=new T.MeshPhongMaterial({color:0x708d48,flatShading:true}),hedgeMat=new T.MeshPhongMaterial({color:0x365b3e}),tarmac=new T.MeshPhongMaterial({color:0x34413f,shininess:70}),paving=new T.MeshPhongMaterial({color:0x9a9b88,shininess:30});
+ const bushGeo=new T.IcosahedronGeometry(1,1),trunkGeo=new T.CylinderGeometry(.22,.34,1,6);
+ function box(root,w,h,d,x,y,z,mat){const m=new T.Mesh(cube,mat);m.scale.set(w,h,d);m.position.set(x,y,z);root.add(m);return m;}
+ // A street with lawns, kerbs and pavements extends beyond the driving surface.
+ for(const side of [-1,1]){gardenStrip(380,760,side*9,side*76,-.09,grass);gardenStrip(380,760,side*27,side*33,-.02,paving);gardenStrip(380,760,side*26.5,side*27,.0,frameMat);}
+ const archPhotos=photos.filter(p=>p.category==='architecture'),insidePhotos=photos.filter(p=>p.category==='interior');
+ for(let block=0;block<3;block++){const start=386+block*122,end=start+122,root=new T.Group(),facadePhoto=archPhotos[block%Math.max(1,archPhotos.length)]||SculpturePhotos.choose(photos,2),roomPhoto=insidePhotos[block%Math.max(1,insidePhotos.length)]||facadePhoto;texture(facadePhoto);texture(roomPhoto);
+ for(let i=0;i<4;i++){const s=start+14+i*28,side=i%2?1:-1,wide=i===2?17:12,w=wide,house=new T.Group(),front=-5.5,wallMat=(i+block)%2?cream:brick;
+  box(house,w,8.2,11,0,4.1,0,wallMat);
+  // A recognisable gabled house, with chimney, porch, door and framed windows.
+  const shape=new T.Shape();shape.moveTo(-w/2-.45,0);shape.lineTo(0,4.6);shape.lineTo(w/2+.45,0);shape.closePath();const roof=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:12,bevelEnabled:false}),roofMat);roof.position.set(0,8.2,-6);house.add(roof);
+  box(house,1.3,3,1.4,w*.28,10.7,1.5,wallMat);
+  box(house,2.0,3.1,.22,-1.2,1.55,front-.14,doorMat);box(house,2.7,.22,1.6,-1.2,3.35,front-.6,frameMat);box(house,3.0,.28,1.8,-1.2,.14,front-.6,paving);
+  // Residential photographs form real facade panels. Domestic interiors appear
+  // through windows, rather than a whole apartment image smeared over the roof.
+  const facade=new T.Mesh(new T.PlaneGeometry(w,8.2),facadePhoto.material);facade.rotation.y=Math.PI;facade.position.set(0,4.1,front-.025);house.add(facade);
+  for(const x of [-w*.3,w*.3])for(const y of [2.2,6.1]){box(house,3.1,2.4,.25,x,y,front-.22,frameMat);const pane=new T.Mesh(new T.PlaneGeometry(2.65,1.95),roomPhoto.material);pane.rotation.y=Math.PI;pane.position.set(x,y,front-.36);house.add(pane);box(house,.12,2,.12,x,y,front-.4,frameMat);box(house,2.7,.12,.12,x,y,front-.4,frameMat);}
+  localMesh(house,s,side*(C.profile(s).w/2+11),0);house.rotateY(side*Math.PI/2);root.add(house);
+  // Hedge boundaries, picket gates, driveways, bins and a letterbox anchor the scale.
+  const garden=new T.Group();box(garden,w+4,.08,21,0,.0,-10.5,grass);box(garden,3.4,.08,14,-1.2,.04,-11,tarmac);
+  for(const sign of [-1,1])box(garden,4.0,1.35,1,sign*(w/2-1),.675,-14.8,hedgeMat);
+  for(let k=0;k<7;k++)box(garden,.16,1.1,.13,-4.8+k*.5,.55,-16.5,frameMat);box(garden,3.3,.14,.12,-3.3,.35,-16.5,frameMat);box(garden,3.3,.14,.12,-3.3,.85,-16.5,frameMat);
+  box(garden,.65,1.1,.75,w/2-1,.55,-6.3,doorMat);box(garden,.2,1.2,.2,2, .6,-15,frameMat);box(garden,.7,.5,.4,2,1.45,-15,doorMat);
+  localMesh(garden,s,side*(C.profile(s).w/2+17),0);garden.rotateY(side*Math.PI/2);root.add(garden);
+  for(const dz of [-13,14]){const tree=new T.Group(),trunk=new T.Mesh(trunkGeo,trunkMat);trunk.position.y=3.4;trunk.scale.y=6.8;tree.add(trunk);for(const [x,y,z,r] of [[0,7,0,3.7],[-1.7,8,.5,2.6],[1.5,8.5,-.5,2.8]]){const crown=new T.Mesh(bushGeo,(i+block)%2?leafMat:leafLight);crown.position.set(x,y,z);crown.scale.set(r,r*1.12,r);tree.add(crown);}localMesh(tree,s+dz,side*(C.profile(s+dz).w/2+10),0);root.add(tree);}
+ }
+ // Far trees and the enclosing warehouse wall shut out the open mountain panorama.
+ const wall=new T.Group();for(const side of [-1,1]){box(wall,1,36,128,side*77,18,0,cream);for(let i=0;i<7;i++){const crown=new T.Mesh(bushGeo,leafMat);crown.position.set(side*68,9,-54+i*18);crown.scale.set(6,9,6);wall.add(crown);}}localMesh(wall,(start+end)/2,0,0);root.add(wall);
+ register(mergeVillage(root),start-20,end+20,finRoot);
+ }
+ const suburbRoof=new T.Mesh(new T.PlaneGeometry(200,420),ceiling);suburbRoof.rotation.x=Math.PI/2;suburbRoof.position.copy(v(C.centre(570)));suburbRoof.position.y=36;register(suburbRoof,380,760);
+ // Cross-street branches are flush with the ground; their silhouettes lead to the houses.
+ for(const s of [435,556,680])for(const side of [-1,1])gardenStrip(s-4,s+4,side*9,side*77,-.01,tarmac);
+}
 function makeArchitecture(landscape,panoTexture,panoY,panoH){
  const ceramic=new T.MeshPhongMaterial({color:0x91b4ad,shininess:100,specular:0xe2f6e5,side:T.DoubleSide});
- const chalk=new T.MeshPhongMaterial({color:0x778878,shininess:65,side:T.DoubleSide});const ceiling=tileMaterial(),grass=grassMaterial();
+ const cove=new T.MeshPhongMaterial({color:0xb8d4c5,transparent:true,opacity:.065,depthWrite:false,shininess:110,side:T.DoubleSide});const chalk=new T.MeshPhongMaterial({color:0x778878,shininess:65,side:T.DoubleSide});const ceiling=tileMaterial(),grass=grassMaterial();
  const glass=opticalMaterial(landscape,1);glass.uniforms.edgeWidth.value=.0012;glass.uniforms.panorama.value=panoTexture;glass.uniforms.panoShape.value.set(panoH,panoY);
  const poolPhoto=SculpturePhotos.choose(photos,1);texture(poolPhoto);const water=opticalMaterial(poolPhoto,3);water.uniforms.edgeWidth.value=.002;
  // Pool: low, immense water soffit, ceramic coves, continuous coping and open landscape slots.
@@ -378,18 +424,14 @@ function makeArchitecture(landscape,panoTexture,panoY,panoH){
  // Indoor suburbia: a wide landscape under one low, curving office ceiling.
  // Reflective central path gives way to lawns; houses stand beyond the driveable coves.
  for(let z=380;z<760;z+=38){const end=Math.min(z+38,760);addSurface(z,end,-.40,.40,0,floorMat,scene);
-  addSurface(z,end,.40,.95,0,grass,scene);addSurface(z,end,5.33,5.88,0,grass,scene);addSurface(z,end,.95,1.65,-.04,glass,opticalRoot,.15);addSurface(z,end,4.63,5.33,-.04,glass,opticalRoot,.15);
-  addSurface(z,end,1.65,4.63,-.02,ceiling,scene);
+  addSurface(z,end,.40,.95,0,grass,scene);addSurface(z,end,5.33,5.88,0,grass,scene);addSurface(z,end,.95,2.05,-.04,cove,scene);addSurface(z,end,4.23,5.33,-.04,cove,scene);
+  addSurface(z,end,2.05,4.23,-.02,ceiling,scene);
  }
- for(let i=0;i<9;i++){const s=405+i*39;photoBuilding(s,i%2?1:-1,SculpturePhotos.choose(photos,2));}
- // The landscape continues behind the cove, between recognisable domestic facades.
- for(const [a,b,q0,q1] of [[426,474,.92,1.65],[538,590,4.64,5.36],[654,706,.92,1.65]])photographicWall(a,b,q0,q1,-4,SculpturePhotos.choose(photos,1));
- // A second, broad ceiling reaches over the houses, visible through the low cove slots.
- const suburbRoof=new T.Mesh(new T.PlaneGeometry(180,410),ceiling);suburbRoof.rotation.x=Math.PI/2;suburbRoof.position.copy(v(C.centre(570)));suburbRoof.position.y=36;register(suburbRoof,380,760);
- for(const s of [391,487,601,734])contour(s,1.65,4.63,.01,0xb4b6a1);
+ makeSuburb(grass,ceiling);
+ for(const s of [391,487,601,734])contour(s,2.05,4.23,.01,0xb4b6a1);
  // Inverted landscape: the roof swells into a full, rounded photographic chamber.
  // The same surface that was the floor now carries the player across the canopy.
- const widePhoto=()=>{let candidates=photos.filter(p=>['nature','landscape'].includes(p.category)&&p.aspect>1.2);if(!candidates.length)candidates=photos.filter(p=>p.aspect>1.2);if(!candidates.length)candidates=photos;candidates.sort((a,b)=>a.used-b.used);const p=candidates[0];p.used++;return p;};
+ const invertedCollection=['8300243','4064731','5686931','1118861','10524800'];const widePhoto=()=>{const curated=photos.find(p=>p.id===invertedCollection.shift());if(curated){curated.used++;return curated;}let candidates=photos.filter(p=>['nature','landscape'].includes(p.category)&&p.aspect>1.2);if(!candidates.length)candidates=photos.filter(p=>p.aspect>1.2);if(!candidates.length)candidates=photos;candidates.sort((a,b)=>a.used-b.used);const p=candidates[0];p.used++;return p;};
  for(let z=760;z<1216;z+=38){const end=Math.min(z+38,1216);addSurface(z,end,-.43,.43,0,floorMat,scene);addSurface(z,end,.43,1.4,-.035,glass,opticalRoot,.4);addSurface(z,end,4.9,5.85,-.035,glass,opticalRoot,.4);}
  // Broad landscape images span the entire vaulted ceiling. Their centres retain
  // natural proportions; only short ends extend, instead of hundreds of metres of pixels.
@@ -398,22 +440,25 @@ function makeArchitecture(landscape,panoTexture,panoY,panoH){
  photographicWall(920,1138,4.98,5.78,-24,widePhoto());
  // Inverted houses float in the chamber's unreachable central void, with generous
  // clearance to every driveable wall, ceiling and floor. No invisible collisions.
- for(let i=0;i<3;i++)photoBuilding(850+i*110,i%2?1:-1,SculpturePhotos.choose(photos,2),true);
+ for(let i=0;i<3;i++)photoBuilding(850+i*110,i%2?1:-1,photos.find(p=>p.id===['5465156','6120151','7535019'][i])||SculpturePhotos.choose(photos,2),true);
  for(const s of [770,889,1020,1135])contour(s,.43,5.85,-.03,0xc3b89e);
 
 }
-function membraneGeometry(o,side,photo){const pos=[],uv=[],ix=[],bands=[],P=C.perimeter(o.s),m=C.metric(o.s),count=Math.ceil((P/2-o.gap/2)/1.1),heightSteps=4;
- for(let i=0;i<=count;i++){const d=side*C.mix(o.gap/2,P/2,i/count),q=o.target+d/m,h=C.gateHeight(o,q);for(let j=0;j<=heightSteps;j++){const f=j/heightSteps,p=C.gatePoint(o,q,h*f);pos.push(p.x,p.y,p.z);const ratio=o.photoWidth/(o.height*photo.aspect);uv.push(C.clamp(.5+((Math.abs(d)-o.gap/2)/o.photoWidth-.5)*Math.min(1,ratio),.008,.992),.5+(f-.5)*Math.min(1,1/ratio));if(i<count&&j<heightSteps){const k=i*(heightSteps+1)+j;ix.push(k,k+1,k+heightSteps+1,k+1,k+heightSteps+2,k+heightSteps+1);}}
- // One photographic sector grows directly out of each partition; the rest is liquid glass.
- if(i<count)bands.push(side===o.photoSide&&Math.abs(d)<o.gap/2+o.photoWidth?1:0);
- }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();bands.forEach((b,i)=>g.addGroup(i*heightSteps*6,heightSteps*6,b));return g;}
-function makeEncounter(o,photo,mat){const group=new T.Group(),fins=new T.Group();opticalRoot.add(group);finRoot.add(fins);texture(photo);
- for(const side of [-1,1]){const geo=membraneGeometry(o,side,photo),glassGeo=geo.clone(),photoGeo=geo.clone();glassGeo.clearGroups();photoGeo.clearGroups();const gi=[],pi=[];for(const band of geo.groups){const dst=band.materialIndex?pi:gi;for(let i=band.start;i<band.start+band.count;i++)dst.push(geo.index.getX(i));}glassGeo.setIndex(gi);photoGeo.setIndex(pi);const guv=glassGeo.attributes.uv,count=guv.count/5-1;for(let k=0;k<guv.count;k++){guv.setX(k,Math.floor(k/5)/count);guv.setY(k,(k%5)/4);}const gm=new T.Mesh(glassGeo,mat),pm=new T.Mesh(photoGeo,photo.material);bindOptics(gm,mat,o.zone===2?.6:1);group.add(gm);fins.add(pm);geo.dispose();
- const q=o.target+side*o.gap/2/C.metric(o.s),pts=[];for(let i=0;i<=8;i++)pts.push(v(C.gatePoint(o,q,o.height*i/8)));group.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xff7890})));}
- // The two hinges attach to different parts of the architecture, with opposite fall directions.
+function archGeometry(o){const pos=[],uv=[],ix=[],segments=Math.ceil(C.perimeter(o.s)/.26);
+ // Four vertices per section: outer/inner edge on the front and back. The cut-out
+ // profile and depth are the same values used by the vehicle collision test.
+ for(let i=0;i<=segments;i++){const q=i/segments*C.TAU,b=C.gateBand(o,q);for(const [h,z] of [[b.low,-o.depth/2],[b.high,-o.depth/2],[b.low,o.depth/2],[b.high,o.depth/2]]){const p=C.gatePoint(o,q,h,z);pos.push(p.x,p.y,p.z);uv.push(i/segments,(h-b.low)/(b.high-b.low));}
+ if(i<segments){const a=i*4,n=a+4;ix.push(a,n,a+1,n,n+1,a+1,a+2,a+3,n+2,n+2,a+3,n+3,a,a+2,n,n,a+2,n+2,a+1,n+1,a+3,n+1,n+3,a+3);}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g;}
+function makeEncounter(o,photo,mat){const group=new T.Group(),fins=new T.Group();scene.add(group);finRoot.add(fins);texture(photo);
+ // Solid jade/ochre architectural arms and dark depth faces distinguish hazards
+ // from the room's glass. Continuous pale rims describe every opening in rotation.
+ const colour=[0x159468,0x9c5b39,0x218c85][o.zone],archMat=new T.MeshPhongMaterial({color:colour,emissive:colour,emissiveIntensity:.06,shininess:22,specular:0x34463e,side:T.DoubleSide});
+ group.add(new T.Mesh(archGeometry(o),archMat));const linePos=[];
+ for(const edge of ['low','high']){let previous=null;for(let i=0;i<=Math.ceil(C.perimeter(o.s)/.22);i++){const q=i/Math.ceil(C.perimeter(o.s)/.22)*C.TAU,b=C.gateBand(o,q),p=C.gatePoint(o,q,b[edge],-o.depth/2-.035);if(previous)linePos.push(previous.x,previous.y,previous.z,p.x,p.y,p.z);previous=p;}}
+ const lineGeo=new T.BufferGeometry();lineGeo.setAttribute('position',new T.Float32BufferAttribute(linePos,3));group.add(new T.LineSegments(lineGeo,new T.LineBasicMaterial({color:0xf3ffc8})));
  let hinged=null;if(o.falling){const p=C.fin(o,0),g=new T.BoxGeometry(p.w,p.top,p.depth);g.translate(0,p.top/2,0);hinged=new T.Mesh(g,finMaterials(photo,g,p));hinged.add(new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:0xff7890})));fins.add(hinged);}
- for(let ds=-18;ds<=6;ds+=6){const mark=new T.Mesh(cube,trimMat);place(mark,o.s+ds,o.target,.035);mark.scale.set(.11,.035,2.2);fins.add(mark);}
+ const openingMarks=new T.InstancedMesh(cube,trimMat,o.gaps.length*4);let markIndex=0;for(const gap of o.gaps)for(let ds=-16;ds<=2;ds+=6){place(dummy,o.s+ds,gap.q,.035);dummy.scale.set(.12,.035,1.7);dummy.updateMatrix();openingMarks.setMatrixAt(markIndex++,dummy.matrix);}openingMarks.frustumCulled=false;fins.add(openingMarks);
  return{o,group,fins,hinged,mat,lastT:-999};}
 function updateEncounter(e,t){if(e.hinged){const pose=C.finPose(C.fin(e.o,t));e.hinged.position.copy(v(pose.anchor));basis.makeBasis(v(pose.right),v(pose.up),v(pose.forward).negate());e.hinged.quaternion.setFromRotationMatrix(basis);}e.lastT=t;}
 let horizon;
@@ -423,7 +468,7 @@ function build(collection){photos=collection;const landscape=photos.filter(p=>p.
  const pano=document.createElement('canvas');pano.width=2048;pano.height=1024;const ctx=pano.getContext('2d');ctx.drawImage(landscape.canvas,0,0,1024,1024);ctx.save();ctx.translate(2048,0);ctx.scale(-1,1);ctx.drawImage(landscape.canvas,0,0,1024,1024);ctx.restore();const panoTexture=new T.CanvasTexture(pano);panoTexture.encoding=T.sRGBEncoding;
  horizon=new T.Mesh(new T.CylinderGeometry(380,380,380*Math.PI/landscape.aspect,96,1,true),new T.MeshBasicMaterial({map:panoTexture,side:T.BackSide,fog:false}));horizon.position.y=380*Math.PI/landscape.aspect*.27;scene.add(horizon);
  makeArchitecture(landscape,panoTexture,horizon.position.y,380*Math.PI/landscape.aspect);
- for(const o of state.obstacles){const mat=opticalMaterial(landscape,1);mat.uniforms.hazard.value=1;mat.uniforms.hazardAspect.value=(C.perimeter(o.s)-o.gap)/(2*o.height);mat.uniforms.hazardTint.value.set(...(o.id%2?[.15,.035,.075]:[.025,.13,.15]));mat.uniforms.panorama.value=panoTexture;mat.uniforms.panoShape.value.set(380*Math.PI/landscape.aspect,horizon.position.y);const e=makeEncounter(o,SculpturePhotos.choose(photos,[0,2,3][o.zone]),mat);updateEncounter(e,0);encounters.push(e);}
+ for(const o of state.obstacles){const e=makeEncounter(o,SculpturePhotos.choose(photos,[0,2,3][o.zone]),null);updateEncounter(e,0);encounters.push(e);}
  const ballGeo=new T.SphereGeometry(.55,16,10),ballMat=new T.MeshPhongMaterial({color:0xffb148,emissive:0x8a4200,shininess:100}),ringGeo=new T.TorusGeometry(.8,.035,4,24),ringMat=new T.MeshBasicMaterial({color:0xffe0aa});for(const o of state.obstacles){const group=new T.Group();group.add(new T.Mesh(ballGeo,ballMat));group.add(new T.Mesh(ringGeo,ringMat));place(group,(o.meet-.6)*C.SPEED,o.target,1);scene.add(group);tokens.push({o,group});}}
 async function load(personalFiles){$('defaults').disabled=$('personal').disabled=true;const progress=(n,total)=>{$('loading').textContent='PREPARING PHOTOGRAPHS '+n+' / '+total;};try{const result=personalFiles?await SculpturePhotos.personal(personalFiles,progress):await SculpturePhotos.defaults(progress);build(result.photos);canvas.dataset.collection=JSON.stringify({count:result.photos.length,local:!!personalFiles,errors:result.errors.length,categories:result.photos.map(p=>p.category)});$('loading').textContent=result.errors.length?result.errors.length+' image(s) could not be used.':'';started=true;paused=false;last=performance.now();$('intro').style.display='none';$('pause').hidden=false;canvas.focus();}catch(e){$('loading').textContent=e.message;$('defaults').disabled=$('personal').disabled=false;}}
 $('defaults').onclick=()=>load();$('personal').onclick=()=>$('files').click();$('files').onchange=e=>{if(e.target.files.length)load(e.target.files);};
