@@ -1,0 +1,11 @@
+THUMBDRIVE RACER V0.4 — 6 December 2026
+Source: b33baceb17f0b15813bb382ee3aac5a4e8377196
+Generator version: 1
+HTML SHA256: 14de6c6911fed572329ad83a5c28aba17de3338d6ee4c035d2f21ed07b39389d
+Preserved V0.3 source: 5987eb770346853b70deab300a9ab192b2118458
+Website parent: 4b14e888c840bccdcdc5e31259ff21d694a8a9da
+Only this separate directory is added. Previous games and experiments unchanged.
+Default collection: 24 locally embedded licensed photographs.
+Personal images and optional videos stay on the user's device.
+Controlled seeded journeys, approximately 6.5 minutes before contacts.
+Physical iPhone playtesting pending. See recovery VALIDATION.md.
