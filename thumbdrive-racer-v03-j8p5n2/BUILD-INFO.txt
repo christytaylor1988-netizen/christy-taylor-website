@@ -1,0 +1,13 @@
+THUMBDRIVE RACER — Integrated Demo V0.3
+Source commit: 5987eb770346853b70deab300a9ab192b2118458
+Source tag: v03-checkpoint-03-validated-demo
+Previous checkpoints: 51b2c8f / 0f74889
+Preserved EXP08 source: 1d52151824afa3c3b50d602432775f73e6916d41
+Website parent before this addition: 1ddf64fbd4c88b1a542147dac6a2c07d7b94bc53
+Unlisted directory: thumbdrive-racer-v03-j8p5n2
+Date: 2026-12-06
+Duration: 216 seconds
+Default collection: 24 licensed photographs
+Personal photographs: local device only
+Production SHA256: 3490d4e12f1045caaf23b3d3f9d738fe2eebecedb619516b862960ebff29b777
+No previous experiments or game files are changed by this addition.
