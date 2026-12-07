@@ -1,0 +1,10 @@
+{
+  "project": "THUMBDRIVE RACER \u2014 Integrated Playtest Corrections",
+  "scope": "Actual original RACER plus recurring approved LAB architecture and encounters",
+  "original_source": "e98e4bd55a92cb172913e60dbba67abf6598d555",
+  "source_commit": "b8c2ca83040c2f56d981a224e2b5e32cf4edaffd",
+  "preview_url": "https://christytaylor.co.uk/thumbdrive-racer-refined-h8v3q6/",
+  "lab_route_fraction": 0.48623853211009177,
+  "physical_iphone_tested": false,
+  "index_sha256": "5d38a4068d8954c1bda2c8d0387cd28045ca7f75809a04d663a3db05a5e58662"
+}
