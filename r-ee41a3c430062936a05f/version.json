@@ -1,17 +1,17 @@
 {
   "application": "WILMACHORD",
   "catalogue": "LIE013",
-  "version": "0.8.0",
-  "edition": "Column wash, live progression octave and preset banks review",
-  "source_baseline": "38666c3de3e4303b2f3dbbe664117bdb2b5a926e",
+  "version": "0.8.1",
+  "edition": "Mint sidebar, independent progression colours and one-slot banks review",
+  "source_baseline": "877f00dba72fc725ddb5e5e2f0b34bb3e20e7b48",
   "mobile_reference": "e91a1be24ac33a183c1a6493ad9e60c46ab3b6a7",
   "preview_only": true,
   "review_path": "r-ee41a3c430062936a05f",
   "files": {
-    "index.html": "a5a9c084c92f0226519fdd6a4f87c34d032d03cd3a7105733b3993f70bdd3947",
-    "worklet.js": "eb847338f72272f668b4c37394b596b42169f0b50c380cff902f72fe40f844e0",
+    "index.html": "236144f0446d74dbf4d7a0e94b44d32c0640962ce400cc73a6080feda340a1bb",
+    "worklet.js": "4863a54eb66d13b46cd63dfcf85e119ec7a9fb21dcb63fc8face902cd8763dc5",
     "SOUND-CREDITS.txt": "0c6d9cb39f81babb57b5fb1ef6118676f5c59d815a42915dc227e3447aa4c5d1"
   },
-  "source_commit": "877f00dba72fc725ddb5e5e2f0b34bb3e20e7b48",
-  "verification": "24 software suites plus local browser checks; see source recovery commit for results."
+  "source_commit": "6e7314aea60d6818c76687bd2ecc38ba4d11381b",
+  "verification": "25 software suites plus local desktop/mobile browser checks; see source recovery commit for results."
 }
