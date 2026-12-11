@@ -8,11 +8,11 @@
   "preview_only": true,
   "review_path": "r-ee41a3c430062936a05f",
   "files": {
-    "index.html": "c07650ecc4556ebfcd0893c9188ca05b9cf6b8a6e1b8cdcbaccf8f6ce68e10c3",
+    "index.html": "6d9ec771edf38254d8910a2894441056ffd6086b95162540bd25799086290dbd",
     "worklet.js": "33df2acde71828359664d88430f03421b42102cf7592c11400dd69b1e2395884",
     "SOUND-CREDITS.txt": "0c6d9cb39f81babb57b5fb1ef6118676f5c59d815a42915dc227e3447aa4c5d1"
   },
   "audio_investigation": "Intermittent one-second return delay not reproduced; bounded status updates prevent stale visual backlog. See REVIEW-V082.md.",
-  "source_commit": "e46144519ee7b7cb46b177641dbfd33647aecfef",
+  "source_commit": "0024f87ef036bf7478943ae364d055acf56558c6",
   "verification": "27 software suites plus Mac Safari/Chrome and desktop/mobile layout checks. Intermittent audible return delay was not reproduced and is not claimed fixed; see REVIEW-V082.md."
 }
