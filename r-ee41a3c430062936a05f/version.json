@@ -1,17 +1,18 @@
 {
   "application": "WILMACHORD",
   "catalogue": "LIE013",
-  "version": "0.8.1",
-  "edition": "Mint sidebar, independent progression colours and one-slot banks review",
-  "source_baseline": "877f00dba72fc725ddb5e5e2f0b34bb3e20e7b48",
+  "version": "0.8.2",
+  "edition": "Readable transport, interface sizing, page colours and bounded playhead updates review",
+  "source_baseline": "6e7314a",
   "mobile_reference": "e91a1be24ac33a183c1a6493ad9e60c46ab3b6a7",
   "preview_only": true,
   "review_path": "r-ee41a3c430062936a05f",
   "files": {
-    "index.html": "236144f0446d74dbf4d7a0e94b44d32c0640962ce400cc73a6080feda340a1bb",
-    "worklet.js": "4863a54eb66d13b46cd63dfcf85e119ec7a9fb21dcb63fc8face902cd8763dc5",
+    "index.html": "c07650ecc4556ebfcd0893c9188ca05b9cf6b8a6e1b8cdcbaccf8f6ce68e10c3",
+    "worklet.js": "33df2acde71828359664d88430f03421b42102cf7592c11400dd69b1e2395884",
     "SOUND-CREDITS.txt": "0c6d9cb39f81babb57b5fb1ef6118676f5c59d815a42915dc227e3447aa4c5d1"
   },
-  "source_commit": "6e7314aea60d6818c76687bd2ecc38ba4d11381b",
-  "verification": "25 software suites plus local desktop/mobile browser checks; see source recovery commit for results."
+  "audio_investigation": "Intermittent one-second return delay not reproduced; bounded status updates prevent stale visual backlog. See REVIEW-V082.md.",
+  "source_commit": "e46144519ee7b7cb46b177641dbfd33647aecfef",
+  "verification": "27 software suites plus Mac Safari/Chrome and desktop/mobile layout checks. Intermittent audible return delay was not reproduced and is not claimed fixed; see REVIEW-V082.md."
 }

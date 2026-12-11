@@ -1,5 +1,5 @@
 // WILMACHORD musical schema 1. Pure data/logic shared by UI, renderer and tests.
-const VERSION = '0.8.1';
+const VERSION = '0.8.2';
 const ROOTS = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const QUALITIES = {
   '': [0,4,7], m:[0,3,7], '7':[0,4,7,10], maj7:[0,4,7,11], m7:[0,3,7,10],
@@ -909,11 +909,13 @@ function structuredCopy(x){return JSON.parse(JSON.stringify(x));}
 
 class WilmachordProcessor extends AudioWorkletProcessor {
  constructor(){
-  super();this.engine=new Engine(sampleRate);this.counter=0;this.audioTest=null;
+  super();this.engine=new Engine(sampleRate);this.counter=0;this.audioTest=null;this.statusCredit=false;this.statusEpoch=0;
   this.monitor=false;this.monitorBlocks=0;this.monitorMs=0;this.monitorMax=0;this.monitorOver=0;this.monitorPeak=0;this.monitorTails=0;this.monitorGaps=0;this.monitorEnd=-1;this.monitorReported=0;
   this.monitorClock=typeof performance!=='undefined'&&typeof performance.now==='function'?()=>performance.now():null;
   this.port.onmessage=e=>{
    const m=e.data;
+   if(m.type==='status-request'){this.statusEpoch=m.epoch;this.statusCredit=true;return;}
+   if(m.type==='status-sleep'){this.statusCredit=false;return;}
    if(m.type==='monitor'){this.monitor=!!m.on;if(m.on){this.monitorBlocks=0;this.monitorMs=0;this.monitorMax=0;this.monitorOver=0;this.monitorPeak=0;this.monitorTails=0;this.monitorGaps=0;this.monitorEnd=-1;this.monitorReported=0;}return;}
    if(m.type==='audio-test'){
     if(!['B','C'].includes(m.kind))return;
@@ -969,7 +971,8 @@ class WilmachordProcessor extends AudioWorkletProcessor {
    const frame=typeof currentFrame==='number'?currentFrame:null;if(frame!==null){if(this.monitorEnd>=0&&frame!==this.monitorEnd)this.monitorGaps++;this.monitorEnd=frame+frames;}
    if(this.engine.frame-this.monitorReported>=sampleRate*.5){this.monitorReported=this.engine.frame;this.port.postMessage({type:'performance-diagnostic',voices:this.engine.voices.length,peakVoices:this.monitorPeak,tails:this.monitorTails,steals:this.engine.steals,heldSteals:this.engine.heldSteals,blocks:this.monitorBlocks,meanMs:ms===null?null:this.monitorMs/this.monitorBlocks,maxMs:ms===null?null:this.monitorMax,overruns:ms===null?null:this.monitorOver,frameGaps:this.monitorGaps,budgetMs:frames/sampleRate*1000,peak:this.engine.peak});}
   }
-  if(++this.counter%12===0)this.port.postMessage(this.engine.status());
+  // At most one status is outstanding. Rendering never drives the musical clock.
+  if(++this.counter%12===0&&this.statusCredit){this.statusCredit=false;this.port.postMessage({...this.engine.status(),statusEpoch:this.statusEpoch});}
   return true;
  }
 }
