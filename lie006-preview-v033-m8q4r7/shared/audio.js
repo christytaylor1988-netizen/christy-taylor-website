@@ -1,3 +1,5 @@
+import {spatialRoutes} from './spatial-routes.js';
+import {retirePlayback} from './playback-tail.js';
 import {DisplayPitch,originalNotes} from './note-display.js';
 import {evolveOffsets,evolvedSettings} from './evolve.js';
 import {HarmonyTimeline} from './harmony-timeline.js';
@@ -95,18 +97,38 @@ export function outputBus(ctx,volume=.65,hall=DEFAULT_SOUND.hall,chorus=0,eq=DEF
   const curve=new Float32Array(4097);for(let i=0;i<curve.length;i++){const x=i/(curve.length-1)*2-1;curve[i]=Math.abs(x)<.8?x:Math.sign(x)*(.8+.2*Math.tanh((Math.abs(x)-.8)/.2));}limit.curve=curve;
   // Mobile output: +15% before compression/limiting; final trim keeps 10% peak headroom.
   // EQ covers dry sound AND effect returns, before the original protection stages.
-  const filter=masterFilter(ctx),echoOnly=echoReturn(ctx);const pro=new ProEffects(ctx,proSettings);processingInput.connect(equalizer.input);equalizer.output.connect(pro.input);pro.output.connect(processedMix);processedMix.connect(filter.input);cleanInput.connect(cleanEQ.input);cleanEQ.output.connect(cleanMix);cleanMix.connect(filter.input);cleanInput.gain.value=1.4*1.15;filter.output.connect(compressor);compressor.connect(limit);limit.connect(out);out.connect(playbackFade);playbackFade.connect(ctx.destination);if(recordingTap)playbackFade.connect(recordingTap);out.gain.value=volume*.9;processingInput.gain.value=1.4*1.15;
-  let fxMix=-1;const setFxMix=(value,initial=false)=>{const next=Math.max(0,Math.min(1,value));if(next===fxMix)return;fxMix=next;for(const [param,target]of [[cleanMix.gain,1-next],[processedMix.gain,next]]){if(initial)param.value=target;else param.setTargetAtTime(target,ctx.currentTime,.025);}};setFxMix(proSettings.masterFxMix??1,true);
+  const filter=masterFilter(ctx),echoOnly=echoReturn(ctx);const pro=new ProEffects(ctx,proSettings);processingInput.connect(equalizer.input);equalizer.output.connect(pro.input);pro.output.connect(processedMix);processedMix.connect(filter.input);cleanInput.connect(cleanEQ.input);cleanEQ.output.connect(cleanMix);cleanInput.gain.value=1.4*1.15;filter.output.connect(compressor);compressor.connect(limit);limit.connect(out);out.connect(playbackFade);playbackFade.connect(ctx.destination);if(recordingTap)playbackFade.connect(recordingTap);out.gain.value=volume*.9;processingInput.gain.value=1.4*1.15;
+  // At 100% FX the clean bank contributes exactly zero. Keep its scheduled
+  // envelopes and display gates, but don't pull this silent graph per sample.
+  let fxMix=-1,cleanConnected=false,cleanTimer;
+  const setFxMix=(value,initial=false)=>{
+    const next=Math.max(0,Math.min(1,value));if(next===fxMix)return;
+    fxMix=next;clearTimeout(cleanTimer);
+    if(next<1&&!cleanConnected){cleanMix.connect(filter.input);cleanConnected=true;}
+    const now=ctx.currentTime;
+    for(const [param,target]of [[cleanMix.gain,1-next],[processedMix.gain,next]]){
+      if(initial)param.value=target;else param.setTargetAtTime(target,now,.025);
+    }
+    if(next===1&&cleanConnected){
+      const detach=()=>{
+        if(disposed||fxMix!==1)return;
+        if(ctx.currentTime<now+.4){cleanTimer=setTimeout(detach,60);return;}
+        cleanMix.disconnect(filter.input);cleanConnected=false;
+      };
+      cleanTimer=setTimeout(detach,420);
+    }
+  };
+  setFxMix(proSettings.masterFxMix??1,true);
   // Glitch repeats are cut AFTER ambience/delay, so their attacks are not smeared.
   let glitch=textureStage(ctx,textures,onStatus,'glitch'),echo=digitalDelay(ctx,delay);echo.output.connect(glitch.input);glitch.output.connect(processingInput);
   let stage=soundStage(ctx,hall,chorus,echo.input,textures,onStatus),disposed=false;const sourceGain=ctx.createGain(),echoGain=ctx.createGain();sourceGain.connect(stage.input);echoGain.connect(stage.echoInput);echoOnly.output.connect(echoGain);echoGain.gain.value=0;let dryTarget=1,echoTarget=0;
-  return {pro,filter,echoOnly,cleanInput,setFxMix,get fxMix(){return fxMix;},get mix(){return sourceGain;},get echoInput(){return echoOnly.input;},get droneInput(){return stage.input;},setEchoLevels(dry,level){const t=ctx.currentTime;if(dry!==dryTarget){dryTarget=dry;sourceGain.gain.cancelAndHoldAtTime(t);sourceGain.gain.setTargetAtTime(dry,t,.008);}if(level!==echoTarget){echoTarget=level;echoGain.gain.cancelAndHoldAtTime(t);echoGain.gain.setTargetAtTime(level,t,.008);}},processingInput,out,playbackFade,setEQ(settings){equalizer.set(settings);cleanEQ.set(settings);},
+  return {pro,routes:spatialRoutes(pro),filter,echoOnly,cleanInput,setFxMix,get fxMix(){return fxMix;},get mix(){return sourceGain;},get echoInput(){return echoOnly.input;},get droneInput(){return stage.input;},setEchoLevels(dry,level){const t=ctx.currentTime;if(dry!==dryTarget){dryTarget=dry;sourceGain.gain.cancelAndHoldAtTime(t);sourceGain.gain.setTargetAtTime(dry,t,.008);}if(level!==echoTarget){echoTarget=level;echoGain.gain.cancelAndHoldAtTime(t);echoGain.gain.setTargetAtTime(level,t,.008);}},processingInput,out,playbackFade,setEQ(settings){equalizer.set(settings);cleanEQ.set(settings);},
     setTextures(settings){textures={...DEFAULT_TEXTURE,...settings};stage.setTextures(textures);glitch.set(textures);},
     setDelay(settings){delay=delaySettings(settings);echo.set(delay);},
     setHall(amount){hall=amount;stage.setHall(amount);},
     setChorus(amount){chorus=amount;stage.setChorus(amount);},
     clear(){if(disposed)return;stage.dispose();echo.dispose();glitch.dispose();glitch=textureStage(ctx,textures,onStatus,'glitch');glitch.output.connect(processingInput);echo=digitalDelay(ctx,delay);echo.output.connect(glitch.input);stage=soundStage(ctx,hall,chorus,echo.input,textures,onStatus);sourceGain.disconnect();echoGain.disconnect();sourceGain.connect(stage.input);echoGain.connect(stage.echoInput);},
-    dispose(){if(disposed)return;disposed=true;stage.dispose();echo.dispose();glitch.dispose();out.gain.cancelAndHoldAtTime(ctx.currentTime);out.gain.linearRampToValueAtTime(0,ctx.currentTime+.025);setTimeout(()=>{pro.dispose();filter.dispose();echoOnly.dispose();equalizer.dispose();cleanEQ.dispose();for(const n of [cleanInput,cleanMix,processedMix,processingInput,compressor,limit,out,playbackFade,sourceGain,echoGain])n.disconnect();},60);}
+    dispose(){if(disposed)return;disposed=true;clearTimeout(cleanTimer);stage.dispose();echo.dispose();glitch.dispose();out.gain.cancelAndHoldAtTime(ctx.currentTime);out.gain.linearRampToValueAtTime(0,ctx.currentTime+.025);setTimeout(()=>{pro.dispose();filter.dispose();echoOnly.dispose();equalizer.dispose();cleanEQ.dispose();for(const n of [cleanInput,cleanMix,processedMix,processingInput,compressor,limit,out,playbackFade,sourceGain,echoGain])n.disconnect();},60);}
   };
 }
 const voiceWaves=new WeakMap();
@@ -259,7 +281,7 @@ export class Player{
       while(this.handles.length>=48)this.handles.shift().cancel(this.ctx.currentTime);
     }
     const seconds=60/(this.c.tempo*this.speed*PPQ),when=this.origin+(n.start-this.startTick)*seconds;if(when+n.duration*seconds<this.ctx.currentTime)return;
-    const start=Math.max(this.ctx.currentTime,when),h=synthNote(this.ctx,this.bus.mix,n,this.c.instrument,Math.max(this.ctx.currentTime,when+this.textures.drift*.025*Math.sin(n.start*.017)),n.duration*seconds,this.normalization,this.sound,this.textures,this.bus.pro);
+    const start=Math.max(this.ctx.currentTime,when),h=synthNote(this.ctx,this.bus.mix,n,this.c.instrument,Math.max(this.ctx.currentTime,when+this.textures.drift*.025*Math.sin(n.start*.017)),n.duration*seconds,this.normalization,this.sound,this.textures,this.bus.routes);
     const original=synthNote(this.ctx,this.bus.cleanInput,n,this.c.instrument,start,n.duration*seconds,this.normalization,this.sound);
     h.original=original;const cancel=h.cancel;h.cancel=t=>{cancel(t);original.cancel(t);};
     original.setPitch(this.playbackPitch(),start);h.note=n;h.harmony=harmonyPitch(n,this.harmonyMode,this.harmonyAmount??0)-n.pitch;h.startTick=n.start;h.drift=this.textures.drift*1.5*Math.sin(n.start*.003+this.ctx.currentTime*.19);h.setPitch(this.playbackPitch()+h.harmony+h.drift,start);this.handles.push(h);
@@ -290,28 +312,44 @@ export class Player{
   tick(){return this.startTick+Math.max(0,this.ctx.currentTime-this.origin)*this.c.tempo*this.speed*PPQ/60;}
   animate(){if(!this.playing)return;this.flushComposition();const t=this.tick();this.onTick(this.position());if(t>=this.endAt){clearInterval(this.timer);this.adoptPending();this.playing=false;this.stopDrone();this.echoTimer=setInterval(()=>{try{this.pumpEcho();if(!this.echoQueue.length){clearInterval(this.echoTimer);}}catch(e){clearInterval(this.echoTimer);this.clearEcho();this.onAudioStatus?.('Echo stopped: '+e.message,true);}},25);this.onEnd();return;}this.frame=requestAnimationFrame(()=>this.animate());}
   finishFade(){
-    const fading=this.fading;if(!fading)return;this.fading=null;clearTimeout(fading.timer);
-    const t=this.ctx.currentTime;for(const h of fading.handles)h.cancel(t);
-    if(fading.drone){const {osc,gain,lfo,depth,proVoice}=fading.drone;gain.gain.cancelAndHoldAtTime(t);gain.gain.linearRampToValueAtTime(0,t+.025);osc.stop(t+.03);lfo.stop(t+.03);osc.onended=()=>{proVoice?.dispose();osc.disconnect();gain.disconnect();lfo.disconnect();depth.disconnect();};}
-    fading.bus.dispose();
+    const fading=this.fading;
+    this.fading=null;
+    fading?.finish();
+  }
+  releaseTransport(seconds,reset){
+    this.adoptPending();
+    this.generation++;
+    clearInterval(this.timer);clearInterval(this.echoTimer);cancelAnimationFrame(this.frame);
+    const bus=this.bus,handles=this.handles,echoes=this.echoHandles,drone=this.droneVoice;
+    this.playing=false;this.bus=null;this.handles=[];this.echoHandles=[];this.droneVoice=null;
+    this.echoQueue=[];this.nextSparseEcho=-Infinity;this.lastEchoPitch=null;
+    if(bus&&this.ctx){
+      const now=this.ctx.currentTime,tick=this.c?this.tick():0;
+      // Scheduled notes must never make a fresh attack during the tail.
+      for(const h of handles)if(h.startTick>tick)h.cancel(now);
+      for(const h of echoes)if(h.echoWhen>now)h.cancel(now);
+      const tail=retirePlayback(this.ctx,bus,seconds,()=>{
+        const t=tail.ctx.currentTime;
+        for(const list of [handles,echoes])for(const h of list)if(Math.max(h.end,h.original?.end||0)>t)h.cancel(t);
+        if(drone){
+          const {osc,gain,lfo,depth,proVoice}=drone;
+          osc.onended=()=>{proVoice?.dispose();osc.disconnect();gain.disconnect();lfo.disconnect();depth.disconnect();};
+          osc.stop(t);lfo.stop(t);
+        }
+        if(this.fading===tail)this.fading=null;
+      });
+      if(seconds>0)this.fading=tail;
+    }
+    if(reset)this.onTick(0);
+    this.onEnd();
   }
   stopWithFade(){
-    this.adoptPending();
-    if(this.fading)return;
-    if(!this.bus||!this.ctx){this.stop();return;}
-    const now=this.ctx.currentTime,tick=this.c?this.tick():0;
-    this.generation++;clearInterval(this.timer);clearInterval(this.echoTimer);cancelAnimationFrame(this.frame);
-    // Cancel look-ahead notes only; sounding voices and all effect tails fade together.
-    for(const h of this.handles)if(h.startTick>tick)h.cancel(now);
-    for(const h of this.echoHandles)if(h.echoWhen>now)h.cancel(now);
-    this.echoQueue=[];this.nextSparseEcho=-Infinity;
-    const fading={bus:this.bus,handles:[...this.handles,...this.echoHandles],drone:this.droneVoice};
-    this.fading=fading;this.bus=null;this.handles=[];this.echoHandles=[];this.droneVoice=null;this.playing=false;
-    const gain=fading.bus.playbackFade.gain;gain.cancelAndHoldAtTime(now);gain.linearRampToValueAtTime(0,now+1.5);
-    fading.timer=setTimeout(()=>{if(this.fading===fading)this.finishFade();},1500);
-    this.onTick(0);this.onEnd();
+    if(!this.fading)this.releaseTransport(1.5,true);
   }
-  stop(reset=true){this.adoptPending();this.finishFade();clearInterval(this.echoTimer);this.clearEcho();this.stopDrone();this.generation++;clearInterval(this.timer);cancelAnimationFrame(this.frame);if(this.ctx)for(const h of this.handles)h.cancel(this.ctx.currentTime);this.handles=[];this.bus?.dispose();this.bus=null;this.playing=false;if(reset)this.onTick(0);this.onEnd();}
+  stop(reset=true){
+    this.finishFade();
+    this.releaseTransport(0,reset);
+  }
   displayPitch(){this.pitchDisplay??=new DisplayPitch();return this.pitchDisplay.set(this.playbackPitch(),this.ctx?.currentTime||0,!this.playing);}
   soundingNotes(){return !this.playing||!this.ctx?[]:originalNotes(this.handles,this.ctx.currentTime,this.displayPitch());}
   playbackPitch(){return this.sound.pitch+(this.speedMode==='pitch'?12*Math.log2(this.speed):0);}
@@ -342,7 +380,7 @@ export class Player{
   pumpEcho(){const now=this.ctx.currentTime,s=this.pitchEcho;this.echoHandles=this.echoHandles.filter(h=>h.end>now);if(s.level===0)return;
    while(this.echoQueue.length&&this.echoQueue[0].when<now+.12){const e=this.echoQueue.shift();if(e.when<now-.1)continue;
     const fragment=echoFragment(e,s);
-    if(fragment&&this.echoHandles.length<64){const n={...e.note,pitch:echoPitch(e.note,e.repeat,s,this.harmonyMode,this.harmonyTimeline?.at(((this.startTick+(e.when-this.origin)*this.c.tempo*this.speed*PPQ/60)%this.c.end+this.c.end)%this.c.end)||0),echoIndex:e.repeat},voice=echoVoice(s.instrument,e.instrument,fragment.shape?{...this.sound,...fragment.shape}:{...this.sound,attack:Math.max(.005,this.sound.attack),release:Math.min(this.sound.release,1.5)},n.pitch+this.sound.pitch),h=synthNote(this.ctx,this.bus.echoInput,n,voice.instrument,Math.max(now,fragment.when),fragment.duration,fragment.normalization*echoAttenuation(s,e.repeat)*voice.gain,voice.shape,{crush:s.crush,warmth:this.textures.warmth,grain:this.textures.grain,blend:1},this.bus.pro);if(s.glide>0&&Number.isFinite(this.lastEchoPitch)){h.setPitch(this.sound.pitch+this.lastEchoPitch-n.pitch,Math.max(now,fragment.when));h.setPitch(this.sound.pitch,Math.max(now,fragment.when)+.001,.01+s.glide*.5);}this.lastEchoPitch=n.pitch;h.echoInstrument=s.instrument;h.echoWhen=fragment.when;h.echoBase=this.sound.pitch;this.echoHandles.push(h);}
+    if(fragment&&this.echoHandles.length<64){const n={...e.note,pitch:echoPitch(e.note,e.repeat,s,this.harmonyMode,this.harmonyTimeline?.at(((this.startTick+(e.when-this.origin)*this.c.tempo*this.speed*PPQ/60)%this.c.end+this.c.end)%this.c.end)||0),echoIndex:e.repeat},voice=echoVoice(s.instrument,e.instrument,fragment.shape?{...this.sound,...fragment.shape}:{...this.sound,attack:Math.max(.005,this.sound.attack),release:Math.min(this.sound.release,1.5)},n.pitch+this.sound.pitch),h=synthNote(this.ctx,this.bus.echoInput,n,voice.instrument,Math.max(now,fragment.when),fragment.duration,fragment.normalization*echoAttenuation(s,e.repeat)*voice.gain,voice.shape,{crush:s.crush,warmth:this.textures.warmth,grain:this.textures.grain,blend:1},this.bus.routes);if(s.glide>0&&Number.isFinite(this.lastEchoPitch)){h.setPitch(this.sound.pitch+this.lastEchoPitch-n.pitch,Math.max(now,fragment.when));h.setPitch(this.sound.pitch,Math.max(now,fragment.when)+.001,.01+s.glide*.5);}this.lastEchoPitch=n.pitch;h.echoInstrument=s.instrument;h.echoWhen=fragment.when;h.echoBase=this.sound.pitch;this.echoHandles.push(h);}
     if(e.repeat<s.notes)this.queueEcho({...e,when:e.when+echoSpacing(s,this.c.tempo,this.speed)*echoJitter(e.note,e.repeat,s),repeat:e.repeat+1});
    }
    if(s.wooze>0||this.echoWooze){for(const h of this.echoHandles)h.setPitch(this.sound.pitch+s.wooze*.3*Math.sin((now-h.echoWhen)*2.1),now);}this.echoWooze=s.wooze>0;
@@ -356,6 +394,11 @@ export class Player{
   setEQ(settings){this.eq=eqSettings(settings);this.bus?.setEQ(this.eq);}
   dispose(){this.stop();this.bus?.dispose();this.bus=null;return this.ctx?.close();}
   setVolume(v){this.volume=v;if(this.bus)this.bus.out.gain.setTargetAtTime(v*.9,this.ctx.currentTime,.02);}
-  setSound(s){const previous=this.sound;this.sound=soundSettings(s);if(previous.pitch!==this.sound.pitch)this.updateDrone();if(previous.hall!==this.sound.hall)this.bus?.setHall(this.sound.hall);if(previous.chorus!==this.sound.chorus)this.bus?.setChorus(this.sound.chorus);if(previous.pitch!==this.sound.pitch&&this.ctx){const t=this.ctx.currentTime;for(const h of this.handles){h.setPitch(this.playbackPitch()+(h.harmony||0)+(h.drift||0),t);h.original?.setPitch(this.playbackPitch(),t);}for(const h of this.echoHandles)h.setPitch(this.sound.pitch+this.pitchEcho.wooze*.3*Math.sin((t-h.echoWhen)*2.1),t);}if(['attack','decay','sustain','release'].some(k=>previous[k]!==this.sound[k])){if(previous.release!==this.sound.release)this.normalize();if(this.ctx)for(const h of this.handles){h.update(this.sound);h.original?.update(this.sound);}}}
+  setSound(s){const previous=this.sound;this.sound=soundSettings(s);if(previous.pitch!==this.sound.pitch)this.updateDrone();if(previous.hall!==this.sound.hall)this.bus?.setHall(this.sound.hall);if(previous.chorus!==this.sound.chorus)this.bus?.setChorus(this.sound.chorus);if(previous.pitch!==this.sound.pitch&&this.ctx){const t=this.ctx.currentTime;for(const h of this.handles){h.setPitch(this.playbackPitch()+(h.harmony||0)+(h.drift||0),t);h.original?.setPitch(this.playbackPitch(),t);}for(const h of this.echoHandles)h.setPitch(this.sound.pitch+this.pitchEcho.wooze*.3*Math.sin((t-h.echoWhen)*2.1),t);}if(['attack','decay','sustain','release'].some(k=>previous[k]!==this.sound[k])){if(previous.release!==this.sound.release)this.normalize();if(this.ctx){
+      // Edit both layers at one future sample boundary. Never backdate an
+      // envelope replacement into a block Safari has already rendered.
+      const at=this.ctx.currentTime+384/this.ctx.sampleRate;
+      for(const h of this.handles){h.update(this.sound,at);h.original?.update(this.sound,at);}
+    }}}
   async retime(c){const tick=this.playing?this.position():0;if(this.pendingComposition||this.pendingVisual){this.adoptPending();c={...this.c,tempo:c.tempo,instrument:c.instrument};this.onComposition?.(c);}if(this.playing)await this.play(c,Math.min(tick,c.end));}
 }
