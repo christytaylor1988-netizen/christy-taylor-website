@@ -25,8 +25,20 @@ export class TextureCore {
    this.rev.length=0;this.pos+=frames;return;
   }
   for(let i=0;i<frames;i++){
-   for(const k of this.keys)this.s[k]+=(this.p[k]-this.s[k])*(k==='stutter'||k==='glitch'||k==='glitchRate'?.006:.001);
-   const s=this.s;
+   // Fixed field accesses avoid per-sample property iteration on the audio
+   // thread. Keep the exact coefficients, including the slower stutterMs.
+   const s=this.s,p=this.p;
+   if(this.mode!=='glitch'){
+    s.reverse+=(p.reverse-s.reverse)*.001;
+    s.reverseTime+=(p.reverseTime-s.reverseTime)*.001;
+   }
+   if(this.mode!=='reverse'){
+    s.glitch+=(p.glitch-s.glitch)*.006;
+    s.glitchRate+=(p.glitchRate-s.glitchRate)*.006;
+    s.glitchRandom+=(p.glitchRandom-s.glitchRandom)*.001;
+    s.stutter+=(p.stutter-s.stutter)*.006;
+    s.stutterMs+=(p.stutterMs-s.stutterMs)*.001;
+   }
    const active=s.reverse+s.glitch+s.stutter> .00001;
    if(!active&&this.holdBlend<.00001){for(let c=0;c<2;c++){const v=input[c]?.[i]??input[0]?.[i]??0;this.hist[c][this.pos%this.n]=v;this.recent[c][this.pos%this.recent[c].length]=v;if(output[c])output[c][i]=v;}this.rev.length=0;this.pos++;continue;}
 
@@ -64,7 +76,7 @@ export class TextureCore {
    let left=0,right=0;
    for(let c=0;c<2;c++){
     const raw=input[c]?.[i]??input[0]?.[i]??0,dry=Number.isFinite(raw)?raw:0;this.hist[c][this.pos%this.n]=dry;
-    let v=dry*(1-s.reverse)+this.grain(this.rev,c)*s.reverse;
+    let v=s.reverse===0?dry:dry*(1-s.reverse)+this.grain(this.rev,c)*s.reverse;
     if(!Number.isFinite(v))v=dry;
     this.recent[c][this.pos%this.recent[c].length]=v;
     if(this.holdBlend>.00001){const held=this.sampleReader(this.holdReader,c);v=v*(1-this.holdBlend)+held*this.holdBlend;}
@@ -73,7 +85,7 @@ export class TextureCore {
    this.holdBlend+=((manual?1:automatic?this.glitchIntensity:0)-this.holdBlend)*.01;this.phase++;
    output[0][i]=Math.max(-1,Math.min(1,left));if(output[1])output[1][i]=Math.max(-1,Math.min(1,right));
    this.advanceReader(this.holdReader);this.pos++;if(!manual)this.glitchLeft--;
-   for(const list of this.grainLists)for(let j=list.length-1;j>=0;j--)if(++list[j].age>=list[j].len)list.splice(j,1);
+   for(let j=this.rev.length-1;j>=0;j--)if(++this.rev[j].age>=this.rev[j].len)this.rev.splice(j,1);
   }
  }
 }
