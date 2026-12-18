@@ -2,9 +2,31 @@
 importScripts('./offline-manifest.js');
 const BASE=new URL('./',self.location.href),PREFIX='midium-pro-core-'+encodeURIComponent(BASE.pathname)+'-',CACHE=PREFIX+self.MIDIUM_OFFLINE.version;
 const allowed=new Set(self.MIDIUM_OFFLINE.files.map(path=>new URL(path,BASE).href));
+// Missing optional font files must not strand Safari on the old, broken
+// loader. Keep all scripts, styles and licences mandatory for an update.
+async function cacheAsset(cache,path){
+ const url=new URL(path,BASE);
+ const font=/^fonts\/[^/]+\.(ttf|otf)$/i.test(path);
+ const controller=font?new AbortController():null;
+ const timer=font?setTimeout(()=>controller.abort(),6000):null;
+ try{
+  const response=await fetch(url,{cache:'reload',signal:controller?.signal});
+  if(!response.ok)throw Error('Offline file unavailable: '+path);
+  await cache.put(url,response);
+ }catch(error){
+  if(!font)throw error;
+ }finally{if(timer!==null)clearTimeout(timer);}
+}
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- try{for(const path of self.MIDIUM_OFFLINE.files){const url=new URL(path,BASE);const response=await fetch(url,{cache:'reload'});if(!response.ok)throw Error('Offline file unavailable: '+path);await cache.put(url,response);}}
+ try{
+  const files=self.MIDIUM_OFFLINE.files;
+  for(let i=0;i<files.length;i+=6){
+   const batch=await Promise.allSettled(files.slice(i,i+6).map(path=>cacheAsset(cache,path)));
+   const problem=batch.find(r=>r.status==='rejected');
+   if(problem)throw problem.reason;
+  }
+ }
  catch(error){await caches.delete(CACHE);throw error;}
  // No skipWaiting: an open player keeps its current code until all its tabs close.
 })()));

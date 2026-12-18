@@ -71,7 +71,7 @@ export const creditGap=14;
 // Draw at print resolution, independent of the on-screen zoom.
 async function drawCredit(doc,baseline){
  const font='8px "Fake Receipt", monospace';
- await document.fonts.load(font,scoreCredit);
+ try{await document.fonts?.load(font,scoreCredit);}catch{/* Use the credit's monospace fallback. */}
  const canvas=document.createElement('canvas');
  canvas.width=1500;canvas.height=60;
  const ctx=canvas.getContext('2d');
@@ -85,8 +85,9 @@ async function drawCredit(doc,baseline){
 async function drawHeading(doc,heading){
  const {text,family,bold,italic,underline,colour}=heading;
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
- const font=size=>(italic?'italic ':'')+(bold?'bold ':'')+size+'px "'+family+'", sans-serif';
- await document.fonts.load(font(18),text);
+ const stack=heading.fontStack||'"'+family+'", sans-serif';
+ const font=size=>(italic?'italic ':'')+(bold?'bold ':'')+size+'px '+stack;
+ try{await document.fonts?.load(font(18),text);}catch{/* Canvas uses the same fallback as the roll. */}
  const width=535;
  let size=32,lines;
  do{

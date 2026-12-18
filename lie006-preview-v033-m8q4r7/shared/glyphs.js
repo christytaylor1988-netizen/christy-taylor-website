@@ -3,16 +3,47 @@ export const FONTS = {
   times: {name:'Times New Roman', local:'Times New Roman', fallback:'Tinos', file:'Tinos.ttf'},
   comic: {name:'Comic Sans', local:'Comic Sans MS', fallback:'Comic Neue', file:'ComicNeue.ttf'}
 };
-export async function loadFonts(forceFallback=false) {
-  await Promise.all(Object.entries(FONTS).map(async ([id,f])=>{
-    f.family='MIDIum-'+id;
+// Canvas, the editor and the printed title must always have a usable face,
+// even when Safari refuses to register local fonts or a download stalls.
+const systemFaces={
+  helvetica: '"Helvetica", Arial, sans-serif',
+  times: '"Times New Roman", Times, serif',
+  comic: '"Comic Sans MS", "Chalkboard SE", "Marker Felt", cursive'
+};
+
+async function resolveFace(id, font, forceFallback) {
+  const family='MIDIum-'+id;
+  const sources=[
+    [font.local, 'local("'+font.local+'")', 400],
+    [font.fallback, 'url("'+new URL('../fonts/'+font.file,import.meta.url)+'")', 1400]
+  ];
+  for(const [name,source,limit] of sources.slice(forceFallback?1:0)){
+    let timeout;
     try {
-      if(forceFallback)throw Error('Fallback requested');
-      const face=await new FontFace(f.family,`local("${f.local}")`).load();document.fonts.add(face);f.actual=f.local;f.substitute=false;
+      const face=await Promise.race([
+        new FontFace(family,source).load(),
+        new Promise(resolve=>{timeout=setTimeout(()=>resolve(null),limit);})
+      ]);
+      // Never swap the letter shapes under a phrase already on the roll.
+      if(font.used)return;
+      if(!face)continue;
+      document.fonts.add(face);
+      Object.assign(font,{family,css:'"'+family+'", '+systemFaces[id],actual:name,substitute:name!==font.local});
+      return;
     } catch {
-      const face=await new FontFace(f.family,`url("${new URL('../fonts/'+f.file,import.meta.url)}")`).load();document.fonts.add(face);f.actual=f.fallback;f.substitute=true;
-    }
-  }));
+      // Fall through to the bundled copy, then to the native CSS stack.
+    } finally {clearTimeout(timeout);}
+  }
+}
+
+export async function loadFonts(forceFallback=false,selected=null) {
+  const pending={};
+  for(const [id,font] of Object.entries(FONTS)){
+    Object.assign(font,{family:font.local,css:systemFaces[id],actual:font.name+' (system fallback)',substitute:true,used:false});
+    pending[id]=resolveFace(id,font,forceFallback);
+  }
+  // An unused, slow typeface must not hold up the first frame or Play.
+  await (pending[selected] || Promise.all(Object.values(pending)));
 }
 const symbols=new Set(Array.from('£$€±×÷=≠≤≥∞√π∆∑°©®™←→↑↓•…–—‘’“”'));
 export function unsupported(text) {
@@ -24,8 +55,9 @@ export function rasterize(text,fontId,size,mode='filled',style={},connectedOutli
   if(Array.from(text).length>2000)throw Error('Please use 2,000 characters or fewer. Your original text has been kept.');
   const bad=unsupported(text);if(bad.length)throw Error('Unsupported characters: '+bad.map(c=>`${c} (U+${c.codePointAt(0).toString(16).toUpperCase()})`).join(', ')+'. Please edit these before playing or exporting.');
   const font=FONTS[fontId];if(!font?.actual)throw Error('Typeface is not ready.');
+  font.used=true;
   const canvas=document.createElement('canvas'),c=canvas.getContext('2d',{willReadFrequently:true});
-  const setFont=()=>{c.font=`${style.italic?'italic':'normal'} ${style.bold?700:400} ${size}px "${font.family}"`;c.textBaseline='alphabetic';c.fillStyle='#000';};setFont();
+  const setFont=()=>{c.font=`${style.italic?'italic':'normal'} ${style.bold?700:400} ${size}px ${font.css}`;c.textBaseline='alphabetic';c.fillStyle='#000';};setFont();
   const reference=c.measureText('ÁÉHgyp£$€()[]');
   const ascent=Math.ceil(reference.actualBoundingBoxAscent)+2,descent=Math.ceil(reference.actualBoundingBoxDescent)+2,height=ascent+Math.max(descent,style.underline?Math.ceil(size*.16)+3:descent);
   const lines=text.replace(/\r\n?/g,'\n').split('\n');let offset=0;const runs=[],lineMarkers=[];
