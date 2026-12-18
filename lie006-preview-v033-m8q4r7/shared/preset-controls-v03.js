@@ -21,4 +21,7 @@ export function installUserPresets({capture,restore}){
  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;file.id='soundPresetImport';section.append(file);
  button('IMPORT',()=>file.click());file.onchange=act(async()=>{const selected=file.files?.[0];file.value='';if(!selected)return;if(selected.size>2_000_000)throw Error('Preset file is too large.');const count=store.import(await selected.text());paint();message('Imported '+count+' preset(s). Existing sounds were kept.');});
  section.addEventListener('toggle',()=>{if(!section.open)disarm();});
+ return {get items(){return store.items;},save(text){
+  disarm();const p=store.add(text,capture());paint(p.id);name.value=p.name;return p;
+ }};
 }

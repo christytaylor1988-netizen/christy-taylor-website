@@ -18,3 +18,10 @@ Sources were checked against upstream repository metadata and notices on this da
 
 ## V0.3 original Tape Strings
 Tape Strings uses original additive/detuned synthesis with a gentle pitch wobble and filtered bandwidth. It is inspired by tape-string character; it contains no Mellotron recordings, emulated tape sample set, or third-party instrument code. It is not represented as an authentic sampled Mellotron. The approved grand, tonewheel and analogue instrument definitions and sample files are preserved.
+
+Fake Receipt Regular 4.101 by Ray Larabie, Typodermic Fonts. Public domain (CC0).
+https://typodermicfonts.com/public-domain/
+
+MIDIum Receipt Regular 1.000 is a separately named derivative of Fake Receipt
+Regular 4.101. New a–z drawings for the MIDIum interface, CC0. The original
+font remains available for the printed score. Rebuild with development/receipt.py.

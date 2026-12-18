@@ -1,0 +1,124 @@
+/* The same instrument reflows below laptop width. */
+html{ -webkit-text-size-adjust:100%;scroll-padding-block:8px }
+body.wide{
+ padding:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+}
+.wide main{max-width:740px;padding:0 clamp(8px,2.4vw,16px) 10px;margin:0 auto;min-width:0}
+#desk{--button:40px;--gap:8px;--preset-label:14px;font-size:16px;line-height:1.2}
+#desk :is(button,select,summary){touch-action:manipulation}
+#desk header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:7px 6px;padding:8px 0}
+#desk header h1{font-size:clamp(24px,7.45vw,37px);margin-right:3px}
+#desk header .logo-credit{white-space:normal;min-width:0;padding-left:6px;gap:1px}
+#desk header .logo-credit :is(strong,span:last-child){font-size:clamp(8px,2.4vw,11px);line-height:1.15}
+#desk header #about{grid-column:3;grid-row:1;font-size:12px;padding:4px 6px}
+#desk header #themeTools{grid-column:4;grid-row:1;gap:5px}
+#desk header .scope-title{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1.22fr);gap:5px;width:100%;min-width:0}
+#desk .scope-title #viewChoice,#desk .scope-title #scopeMode{width:100%;min-width:0;font-size:13px;font-weight:600;padding:2px 4px}
+#desk .scope-title .scope-mode{min-width:0}
+#desk .scope-title #fit{width:auto;min-width:49px;font-size:11px;gap:2px}
+#desk .scope-title #scopeToggle{min-width:43px}
+#desk #themePanel{width:min(328px,calc(100vw - 36px));padding:12px;max-height:calc(100dvh - 90px - env(safe-area-inset-top))}
+#desk #themePanel #themeSamples{gap:4px}
+#desk #themeSamples button{width:clamp(26px,8vw,32px);height:auto;aspect-ratio:1}
+#desk #themePanel #themeClose{min-width:36px;min-height:35px}
+#desk #themePanel #themeHex,#desk #tabName{font-size:16px}
+#desk #themePanel #themeLight{height:38px}
+#desk #entry{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+#desk #entry #source{grid-area:1/1/2/-1;width:calc(100% - 56px);--entry-height:46px;font-size:20px}
+#desk #entry #aa{grid-area:1/2/2/-1;justify-self:end;width:48px;height:46px;padding:0}
+#desk #entry label,#desk #entry #sizeQuick{grid-row:2;display:grid!important;grid-template-columns:1fr auto;gap:0;width:100%;min-width:0;font-size:14px}
+#desk #entry label .control-name{grid-area:1/1}
+#desk #entry label output{grid-area:1/2}
+#desk #entry label .range-control,#desk #entry #sizeRange{grid-area:2/1/3/-1;height:36px}
+#desk .range-control,#desk .range-control .range-hit,#desk .range-control input[type=range]{height:38px}
+#desk input[type=range],#desk #entry input[type=range]{--range-inset:9px;touch-action:pan-y}
+#desk input[type=range]::-webkit-slider-thumb,#desk #entry input::-webkit-slider-thumb{width:18px;height:18px;margin-top:-8px}
+#desk #typeDesk:not([hidden]){grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+#desk #typeDesk label[for=scale]{grid-column:auto;gap:6px}
+#desk #typeDesk :is(label,.type-grid,.style-row,.mapping-controls,.scale-presets,.range-control){min-width:0}
+#desk #typeDesk :is(select,input[type=number]){font-size:16px}
+#desk #typeDesk .scale-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#desk #typeDesk .scale-presets button{padding-inline:1px;font-size:12px}
+#desk .oscilloscope:not(.is-off) .scope-plot,#desk #scopeCanvas{height:38px}
+#desk #rollViewport{height:clamp(112px,17svh,155px)}
+#desk #displayDesk{display:contents}
+#desk .performance{margin:0;padding:7px 0 5px;background:var(--background)}
+#desk .transport{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+#desk .transport .transport-segments button{grid-column:span 3;min-width:0;font-size:13px!important;height:44px;letter-spacing:-.02em;padding:0 1px}
+#desk #record i{width:8px;height:8px}
+#desk #voices{grid-column:span 7;grid-template-columns:38px minmax(0,1fr) 38px;gap:3px;min-width:0}
+#desk #voices button{font-size:25px!important}
+#desk #voice,#desk #colourButton{font-size:13px!important;font-weight:650;min-width:0;padding:2px}
+#desk #colourButton{grid-column:span 5;padding-inline:7px}
+#desk #colourButton,#desk #voice,#desk #voices button{height:44px}
+#desk .readout{align-items:baseline;font-size:12px;line-height:1.2;gap:6px}
+#desk .readout>:last-child{white-space:nowrap}
+#desk #status{overflow-wrap:anywhere;white-space:normal}
+#desk #recordActions{flex-wrap:wrap}
+#desk #sounds{display:flex;flex-direction:column;gap:8px;align-items:stretch;border-top:var(--rule);padding:10px 0}
+#desk #sounds h2{font-size:17px}
+#desk #sounds #presetTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#desk #sounds #presetTiles button{display:flex;justify-content:center;min-width:0;font-size:clamp(13px,3.55vw,15px);gap:4px;padding:3px 2px;min-height:42px}
+#desk #sounds #presetTiles svg{width:19px;height:19px}
+@media(min-width:360px) and (max-width:539px){#desk #sounds #presetTiles [data-preset=free]{grid-column:1/-1}}
+#desk #sounds #userRow{gap:9px;flex-wrap:wrap}
+#desk #sounds #myTabs{min-width:0;flex:auto}
+#desk #sounds #myTabs button,#desk #sounds #myTabs #saveTab{min-height:40px;min-width:40px}
+#desk #banks{grid-template-columns:minmax(0,1fr);gap:10px}
+#desk #banks>section{padding:10px}
+#desk #banks h2{font-size:21px}
+#desk #master>details>summary{font-size:14px;top:0;right:0;padding:13px 10px}
+#desk #sliders,#desk #rack .effect-body{gap:8px 16px;margin:12px 0 0;padding:0;font-size:15px}
+#desk #sliders label,#desk #rack .effect-body>*{min-width:0}
+#desk #rack .tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#desk #rack .tabs button{height:78px;gap:5px;font-size:clamp(12px,3.3vw,14px)}
+#desk #rack .tabs span{line-height:1.07}
+#desk #rack .tabs svg{width:37px}
+#desk #clearFX{min-height:38px}
+#desk #rack .effect-body .v03-glide-card>button{min-height:40px}
+#desk #rack .effect-body>.select,#desk #rack .effect-body>.v03-glide-card:has(details[open]){grid-column:1/-1}
+#desk #rack .effect-body select{font-size:16px;min-width:0}
+#desk .sheet-tools{gap:4px;justify-content:space-between;padding:5px}
+#desk .sheet-tools h2{display:none}
+#desk .sheet-tools button{min-height:40px;min-width:40px;font-size:17px}
+#desk #pageCount{font-size:13px;min-width:3em}
+#desk #sheetView .sheet-scroll{height:clamp(210px,52svh,490px)!important;overscroll-behavior-x:contain}
+#desk .scoreBar{padding:7px}
+#desk footer{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#desk footer button,#desk #stutter,#desk #midi{margin:0;min-width:0;min-height:46px;font-size:15px;padding:3px}
+#desk #stutter{display:grid;place-items:center;min-height:54px}
+#desk #repeatLength{grid-area:2/1;text-align:center}
+#desk #midi{grid-area:1/2}
+#desk #pdf{grid-column:1/-1;grid-row:4;min-height:44px}
+#desk #nameDialog{min-width:0;width:min(92vw,420px)}
+#desk #nameDialog form{min-width:0}
+#desk #nameDialog button{font-size:14px}
+@media(min-height:610px){
+ #desk .performance:not(:has(#recordActions:not([hidden]))){position:sticky;top:0;box-shadow:0 1px var(--line)}
+ #desk :is(#banks,#sounds,footer) :is(input,select,button,summary){scroll-margin-top:145px}
+}
+@media(max-width:359px){
+ #desk{--button:37px}
+ #desk header{column-gap:4px}
+ #desk header #about{font-size:11px;padding-inline:3px}
+ #desk header .logo-credit{padding-left:4px}
+ #desk .scope-title #fit svg{display:none}
+ #desk .scope-title #fit{min-width:37px}
+ #desk #sounds #presetTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #desk #rack .tabs{gap:3px}
+ #desk #rack .tabs button{font-size:11px}
+ #desk #sliders,#desk #rack .effect-body{column-gap:10px;font-size:14px}
+ #desk .transport .transport-segments button,#desk #voice,#desk #colourButton{font-size:11px!important}
+ #desk footer button,#desk #stutter{font-size:13px}
+}
+@media(min-width:540px){
+ #desk #sounds #presetTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #desk #rack .tabs button{height:84px}
+ #desk header .logo-credit{white-space:nowrap}
+ #desk header .scope-title{grid-template-columns:1fr 75px 58px 1fr}
+ #desk #typeDesk:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #desk #typeDesk .scale-presets{grid-column:1/-1}
+ #desk footer{display:flex}
+ #desk footer button,#desk #stutter,#desk #midi{flex:1}
+ #desk #pdf{min-width:220px}
+}

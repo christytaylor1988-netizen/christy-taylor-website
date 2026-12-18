@@ -42,5 +42,5 @@ export function installInstrumentSelectors(player,status){
   const sync=()=>{category=CURATED_INSTRUMENTS.find(p=>p.id===selected())?.category||category;if(which==='main'&&choices.childElementCount)paint();else show();describe();};
   const original=select.onchange;select.onchange=async()=>{await original?.();sync();};sync();controllers.push({sync,choose,cancel(){ticket++;abort?.abort();}});
  }
- return {sync(){controllers.forEach(x=>x.sync());},cancel(){controllers.forEach(x=>x.cancel());}};
+ return {choose:id=>controllers[0].choose(id),sync(){controllers.forEach(x=>x.sync());},cancel(){controllers.forEach(x=>x.cancel());}};
 }

@@ -37,7 +37,9 @@ export function chooseLayers(samples,pitch,velocity){
   return [{sample:a,gain:1-mix},{sample:b,gain:mix}].filter(x=>x.gain>.001);
 }
 export class InstrumentPacks {
-  constructor(){this.banks=new Map();this.inflight=new Map();this.locks=new Set();this.status=new Map();}
+  // On a LAN preview Safari may expose neither CacheStorage nor SubtleCrypto.
+  // Keep a verified copy for this tab only, using Fetch's SHA-256 integrity check.
+  constructor(){this.temporary=new Map();this.banks=new Map();this.inflight=new Map();this.locks=new Set();this.status=new Map();}
   async catalogue(){return this.manifest??=fetch(PACK_MANIFEST).then(r=>{if(!r.ok)throw Error('Instrument catalogue unavailable');return r.json();}).catch(e=>{this.manifest=null;throw e;});}
   marker(p){return new URL('../samples/installed-'+p.id,import.meta.url).href;}
   async active(p){
@@ -46,20 +48,40 @@ export class InstrumentPacks {
     const entry=await r.json();
     return entry.version===p.version&&entry.cache.startsWith(PREFIX+p.id+'-')?entry.cache:null;
   }
+  get sessionOnly(){return !globalThis.caches||!globalThis.crypto?.subtle;}
   async installed(p){
+    if(this.sessionOnly)return this.temporary.get(p.id)?.version===p.version;
     const name=await this.active(p);if(!name)return false;
     const cache=await caches.open(name);
     for(const s of p.samples)if(!await cache.match(sampleURL(s)))return false;
     return true;
   }
   async install(p,{signal,onProgress=()=>{}}={}){
-    if(!globalThis.caches)throw Error('Offline storage is unavailable in this browser');
     if(!p.samples.length)throw Error('This instrument is not available yet');
     if(this.locks.has(p.id)||this.inflight.has(p.id))throw Error('This pack is already being changed or loaded');
     this.locks.add(p.id);
     const name=PREFIX+p.id+'-'+p.version+'-'+Date.now()+'-'+Math.random().toString(36).slice(2);
     let committed=false;
     try {
+      if(this.sessionOnly){
+        const files=new Map();
+        let bytes=0;
+        for(const s of p.samples){
+          if(!/^[0-9a-f]{64}$/i.test(s.sha256))throw Error('Invalid sample digest');
+          const integrity='sha256-'+btoa(String.fromCharCode(...s.sha256.match(/../g).map(x=>parseInt(x,16))));
+          const request=new Request(sampleURL(s),{integrity,signal,cache:'no-store'});
+          if(request.integrity!==integrity)throw Error('Sample verification needs HTTPS in this browser.');
+          const r=await fetch(request);
+          if(!r.ok)throw Error('Could not download '+s.url);
+          const data=await r.arrayBuffer();
+          if(data.byteLength!==s.bytes)throw Error('Sample integrity check failed: '+s.url);
+          files.set(s.url,data);bytes+=data.byteLength;onProgress(bytes,p.bytes);
+        }
+        if(signal?.aborted)throw new DOMException('Installation cancelled','AbortError');
+        this.temporary.set(p.id,{version:p.version,files});
+        this.banks.delete(p.id);
+        return;
+      }
       const estimate=await globalThis.navigator?.storage?.estimate?.();
       if(estimate?.quota&&estimate.quota-(estimate.usage||0)<p.bytes*1.15)throw Error('Not enough storage. Free space, then retry.');
       const cache=await caches.open(name);let bytes=0;
@@ -76,14 +98,16 @@ export class InstrumentPacks {
       committed=true;if(this.banks.get(p.id)?.version!==p.version)this.banks.delete(p.id);this.status.set(p.id,'installed');
       await globalThis.navigator?.storage?.persist?.().catch(()=>false);
       try{for(const old of await caches.keys())if(old.startsWith(PREFIX+p.id+'-')&&old!==name)await caches.delete(old);}catch{}
-    }catch(e){if(!committed)await caches.delete(name);throw e;}
+    }catch(e){if(!committed&&!this.sessionOnly)await caches.delete(name);throw e;}
     finally{this.locks.delete(p.id);}
   }
   async remove(p){
     if(this.locks.has(p.id)||this.inflight.has(p.id))throw Error('Wait for the current pack operation');
     this.locks.add(p.id);
     try{
-      this.banks.delete(p.id);const meta=await caches.open(META);await meta.delete(this.marker(p));
+      this.banks.delete(p.id);
+      if(this.sessionOnly){this.temporary.delete(p.id);return;}
+      const meta=await caches.open(META);await meta.delete(this.marker(p));
       for(const n of await caches.keys())if(n.startsWith(PREFIX+p.id+'-'))await caches.delete(n);
       this.status.set(p.id,'missing');
     }finally{this.locks.delete(p.id);}
@@ -96,11 +120,18 @@ export class InstrumentPacks {
     const task=(async()=>{
       const p=(await this.catalogue()).find(p=>p.id===id);
       if(!p||!await this.installed(p))throw Error('Install '+(p?.name||id)+' in Options → Instruments first.');
-      const cache=await caches.open(await this.active(p)),buffers=new Map();let memory=0;
+      const memoryFiles=this.temporary.get(id)?.files;
+      const cache=memoryFiles?null:await caches.open(await this.active(p)),buffers=new Map();let memory=0;
       for(const s of p.samples){
-        const r=await cache.match(sampleURL(s));if(!r)throw Error('Pack storage was cleared. Install '+p.name+' again.');
-        const data=await r.arrayBuffer();
-        if(data.byteLength!==s.bytes||hex(await crypto.subtle.digest('SHA-256',data))!==s.sha256)throw Error('Damaged instrument cache. Reinstall '+p.name+'.');
+        let data;
+        if(memoryFiles){
+          // decodeAudioData transfers ownership of the buffer.
+          data=memoryFiles.get(s.url).slice(0);
+        }else{
+          const r=await cache.match(sampleURL(s));if(!r)throw Error('Pack storage was cleared. Install '+p.name+' again.');
+          data=await r.arrayBuffer();
+          if(data.byteLength!==s.bytes||hex(await crypto.subtle.digest('SHA-256',data))!==s.sha256)throw Error('Damaged instrument cache. Reinstall '+p.name+'.');
+        }
         const buffer=await ctx.decodeAudioData(padLoopWav(data,s));memory+=buffer.length*buffer.numberOfChannels*4;
         if(memory>64*1024*1024)throw Error('Instrument exceeds the mobile memory budget');
         buffers.set(s.url,buffer);

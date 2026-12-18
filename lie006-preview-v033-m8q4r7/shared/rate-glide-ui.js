@@ -56,15 +56,20 @@ export class RateGlideControls{
    el.setAttribute('aria-valuemin',String(key==='from'?this.low:s.from+this.step));el.setAttribute('aria-valuemax',String(key==='from'?s.to-this.step:this.high));el.setAttribute('aria-valuenow',String(v));el.setAttribute('aria-valuetext',this.format(v));el.dataset.value=this.format(v);
   }
  }
- restore(snapshot={}){this.setEnabled(false);this.model.settings=glideSettings(snapshot,this.options.limits,this.options.defaults);this.travel.value=this.position(this.model.settings.travel);if(Number.isFinite(snapshot.value))this.send(clamp(snapshot.value,this.low,this.high));this.labels();this.setEnabled(snapshot.enabled===true);}
+ restore(snapshot={},exactStart=false){this.setEnabled(false);this.model.settings=glideSettings(snapshot,this.options.limits,this.options.defaults);this.travel.value=this.position(this.model.settings.travel);if(Number.isFinite(snapshot.value))this.send(clamp(snapshot.value,this.low,this.high));this.labels();this.setEnabled(snapshot.enabled===true,exactStart?snapshot.value:undefined);}
  snapshot(){return {...this.read(),enabled:this.enabled,value:this.enabled?this.current:+this.rate.value};}
  paintState(){this.button.textContent=(this.options.label||'GLIDE')+' '+(this.enabled?'ON':'OFF');this.button.setAttribute('aria-pressed',String(this.enabled));this.button.setAttribute('aria-expanded',String(this.enabled));this.panel.classList.toggle('is-open',this.enabled);this.panel.inert=!this.enabled;this.panel.setAttribute('aria-hidden',String(!this.enabled));this.markers.hidden=!this.enabled;this.rate.disabled=this.enabled;}
  send(rate){this.rate.value=rate;this.output.value=this.format(+this.rate.value);this.onRate(rate);}
  tick(){if(!this.enabled||document.hidden)return;this.send(this.model.sample(this.now()));}
  run(){if(this.timer)return;this.tick();this.timer=setInterval(()=>this.tick(),25);}
- setEnabled(enabled){
+ setEnabled(enabled,initial){
   if(enabled===this.enabled)return;
-  if(enabled){this.model.startAt(this.now(),+this.rate.value);if(!document.hidden)this.run();}
+  if(enabled){// A saved glide can start between two display increments.
+   this.model.startAt(this.now(),initial??+this.rate.value);
+   if(!document.hidden){
+    if(initial===undefined)this.run();
+    else{this.send(this.current);this.timer=setInterval(()=>this.tick(),25);}
+   }}
   else{this.finishDrag();this.send(this.model.stopAt(this.paused??this.now()));clearInterval(this.timer);this.timer=null;}
   this.paintState();
  }

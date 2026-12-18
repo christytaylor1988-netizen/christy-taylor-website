@@ -21,9 +21,10 @@ export function installDials(){
   dial.addEventListener('keydown',e=>{const {min,max,step}=limits();let next=Number(input.value);if(['ArrowUp','ArrowRight'].includes(e.key))next+=step;else if(['ArrowDown','ArrowLeft'].includes(e.key))next-=step;else if(e.key==='Home')next=min;else if(e.key==='End')next=max;else if(e.key==='PageUp')next+=(max-min)/10;else if(e.key==='PageDown')next-=(max-min)/10;else return;e.preventDefault();e.stopPropagation();assign(next);finish();});
   input.addEventListener('input',sync);input.addEventListener('change',sync);controls.push({input,dial,finish,sync});sync();
  }
- const apply=()=>{document.body.dataset.controls=mode;select.value=mode;for(const b of buttons)b.setAttribute('aria-pressed',String(b.textContent.toLowerCase()===mode));for(const {input,dial,finish,sync}of controls){finish();dial.hidden=mode!=='dials';input.tabIndex=mode==='dials'?-1:0;input.setAttribute('aria-hidden',String(mode==='dials'));sync();}try{localStorage.setItem('midium.pro.controls.v2',mode);}catch{}};
- select.onchange=()=>{mode=select.value;apply();};apply();
+ const apply=()=>{const desktop=document.body.classList?.contains('wide');document.body.dataset.controls=desktop?'sliders':mode;select.value=mode;for(const b of buttons)b.setAttribute('aria-pressed',String(b.textContent.toLowerCase()===mode));for(const {input,dial,finish,sync}of controls){finish();const rotary=!desktop&&mode==='dials';
+   dial.hidden=!rotary;input.tabIndex=rotary?-1:0;input.setAttribute('aria-hidden',String(rotary));sync();}try{localStorage.setItem('midium.pro.controls.v2',mode);}catch{}};
+ document.addEventListener?.('midium-layout',apply);select.onchange=()=>{mode=select.value;apply();};apply();
  // Programmatic presets update native values without events. Refresh only the display, at low rate.
- const timer=setInterval(()=>{if(!document.hidden&&mode==='dials')for(const c of controls)c.sync();},200);
+ const timer=setInterval(()=>{if(!document.hidden)for(const c of controls)if(!c.dial.hidden)c.sync();},200);
  window.addEventListener('pagehide',()=>{clearInterval(timer);for(const c of controls)c.finish();},{once:true});
 }

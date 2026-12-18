@@ -26,7 +26,10 @@ export function installV02Controls(player,{apply,status,scramble}){
  // Note velocity is retained internally; no user-facing velocity control.
  const generative=document.createElement('section');generative.className='v02-generative';document.querySelector('.performance').after(generative);
  range(generative,'evolveAmount','Evolve',0,1,.01,0,percent,value=>player.setEvolve(value));
- let pending;range(generative,'scrambleAmount','Word Scramble',0,1,.01,0,percent,()=>{clearTimeout(pending);pending=setTimeout(()=>scramble(+$('scrambleAmount').value,+$('generativeSeed').value),180);});
+ let pending;
+ const commitScramble=()=>{clearTimeout(pending);pending=null;scramble(+$('scrambleAmount').value,+$('generativeSeed').value);};
+ range(generative,'scrambleAmount','Word Scramble',0,1,.01,0,percent,()=>{clearTimeout(pending);pending=setTimeout(commitScramble,180);});
+ $('scrambleAmount').addEventListener('change',()=>{if(pending&&document.body.classList.contains('wide'))commitScramble();});
  for(const [id,text]of [['evolveAmount','Slowly varies chorus, reverb and filter; adds texture at higher settings.'],['scrambleAmount','Rearranges text fragments and notes at the next loop.']]){const hint=document.createElement('small');hint.textContent=text;$(id).closest('label').append(hint);}
  const advanced=group($('help'),'Advanced composition');advanced.id='advancedComposition';const seedLabel=document.createElement('label');seedLabel.textContent='SEED ';const seed=document.createElement('input');seed.type='number';seed.id='generativeSeed';seed.min='0';seed.max='2147483647';seed.value='24601';player.evolveSeed=24601;player.velocitySeed=24601;seedLabel.append(seed);advanced.append(seedLabel);
  seed.onchange=()=>{seed.value=String(Math.max(0,Math.min(2147483647,Math.round(+seed.value)||0)));player.evolveSeed=+seed.value;player.velocitySeed=+seed.value;scramble(+$('scrambleAmount').value,+seed.value);};

@@ -20,7 +20,7 @@ export function unsupported(text) {
     const n=c.codePointAt(0);return !((n>=32&&n<=126)||(n>=160&&n<=255)||c==='\n'||c==='\r'||c==='\t'||symbols.has(c));
   }))];
 }
-export function rasterize(text,fontId,size,mode='filled',style={}) {
+export function rasterize(text,fontId,size,mode='filled',style={},connectedOutline=false) {
   if(Array.from(text).length>2000)throw Error('Please use 2,000 characters or fewer. Your original text has been kept.');
   const bad=unsupported(text);if(bad.length)throw Error('Unsupported characters: '+bad.map(c=>`${c} (U+${c.codePointAt(0).toString(16).toUpperCase()})`).join(', ')+'. Please edit these before playing or exporting.');
   const font=FONTS[fontId];if(!font?.actual)throw Error('Typeface is not ready.');
@@ -42,7 +42,9 @@ export function rasterize(text,fontId,size,mode='filled',style={}) {
     for(let y=0;y<height;y++){
       let start=-1;
       for(let x=0;x<=width;x++){
-        const filled=ink(x,y),on=filled&&(mode==='filled'||!ink(x-1,y)||!ink(x+1,y)||!ink(x,y-1)||!ink(x,y+1));
+        const filled=ink(x,y),on=filled&&(mode==='filled'||!ink(x-1,y)||!ink(x+1,y)||!ink(x,y-1)||!ink(x,y+1)||
+          // At a stair step, include the inside corner so successive rows share a column.
+          (connectedOutline&&(!ink(x-1,y-1)||!ink(x+1,y-1)||!ink(x-1,y+1)||!ink(x+1,y+1))));
         if(on&&start<0)start=x;
         if(!on&&start>=0){runs.push({x:offset+start,y,width:x-start});start=-1;}
       }

@@ -1,3 +1,4 @@
+import {presetId as id} from './preset-id.js';
 import {PARAMETERS} from './parameters.js?v=texture-notation';
 import {INSTRUMENTS} from './events.js?v=aligned-v15';
 import {ECHO_INSTRUMENTS} from './echo-instruments.js?v=stereo-echo';
@@ -23,7 +24,6 @@ export function validateSound(raw){
 export function presetName(value){if(typeof value!=='string'||!value.trim()||value.trim().length>64)throw Error('Enter a preset name (1–64 characters).');return value.trim();}
 export function parsePresets(text){if(text.length>2_000_000)throw Error('Preset file is too large.');const doc=JSON.parse(text);if(doc.format!==FORMAT||![1,2,VERSION].includes(doc.version))throw Error('Unsupported preset format or version.');if(!Array.isArray(doc.presets)||!doc.presets.length||doc.presets.length>100)throw Error('Import 1–100 presets at a time.');return doc.presets.map(p=>({name:presetName(p.name),sound:validateSound(p.sound)}));}
 export function exportPresets(presets){return JSON.stringify({format:FORMAT,version:VERSION,presets},null,2);}
-const id=()=>globalThis.crypto.randomUUID();
 export class PresetStore{
  constructor(storage=localStorage){this.storage=storage;this.items=[];const raw=storage.getItem(KEY);if(raw){const doc=JSON.parse(raw);if(!Array.isArray(doc.presets))throw Error('Saved presets could not be read.');this.items=doc.presets.length?parsePresets(raw).map((p,i)=>({...p,id:doc.presets[i].id||id()})):[];}}
  commit(items){if(items.length>100)throw Error('Maximum 100 saved presets; export and remove some first.');this.storage.setItem(KEY,exportPresets(items));this.items=items;}

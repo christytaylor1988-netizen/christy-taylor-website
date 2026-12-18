@@ -44,14 +44,14 @@ export function notationPlan(c){
   }
   return {parts,count,heads,grid,quantized};
 }
-export function exportMusicXML(c,plan=notationPlan(c)){
+export function exportMusicXML(c,plan=notationPlan(c),hideTempo=false){
   if(!c.notes.length)throw Error('Write some supported text to create notes first.');
   const colours={ink:'#000000',background:'#ffffff'};
-  const title=xmlEscape(titleOf(c)),description=`${c.raster.font}${Object.entries(c.raster.style||{}).filter(([,on])=>on).map(([k])=>' '+k).join('')} / size ${c.size} / ${c.tempo} BPM / ${INSTRUMENTS[c.instrument].name}`;
+  const title=xmlEscape(titleOf(c)),description=`${c.raster.font}${Object.entries(c.raster.style||{}).filter(([,on])=>on).map(([k])=>' '+k).join('')} / size ${c.size}${hideTempo?'':' / '+c.tempo+' BPM'} / ${INSTRUMENTS[c.instrument].name}`;
   const parts=plan.parts.map((p,i)=>`<score-part id="P${i+1}"><part-name>${xmlEscape(INSTRUMENTS[c.instrument].name)} ${i+1}</part-name><part-abbreviation>${i+1}</part-abbreviation><score-instrument id="I${i+1}"><instrument-name>${xmlEscape(INSTRUMENTS[c.instrument].name)}</instrument-name></score-instrument><midi-instrument id="I${i+1}"><midi-channel>${i+1}</midi-channel><midi-program>${INSTRUMENTS[c.instrument].program+1}</midi-program></midi-instrument></score-part>`).join('');
   const music=plan.parts.map((p,i)=>`<part id="P${i+1}">`+p.measures.map((tokens,m)=>{
     let s=`<measure number="${m+1}">`;
-    if(m===0){s+=`<attributes><divisions>${PPQ}</divisions><key><fifths>0</fifths></key><time><beats>${c.meter.beats}</beats><beat-type>${c.meter.beatType}</beat-type></time><clef><sign>${p.sign}</sign><line>${p.line}</line>${p.octave?`<clef-octave-change>${p.octave}</clef-octave-change>`:''}</clef></attributes>`;if(i===0)s+=`<direction placement="above"><direction-type><words>${xmlEscape(description)}</words></direction-type></direction><direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${c.tempo}</per-minute></metronome></direction-type><sound tempo="${c.tempo}"/></direction>`;}
+    if(m===0){s+=`<attributes><divisions>${PPQ}</divisions><key><fifths>0</fifths></key><time><beats>${c.meter.beats}</beats><beat-type>${c.meter.beatType}</beat-type></time><clef><sign>${p.sign}</sign><line>${p.line}</line>${p.octave?`<clef-octave-change>${p.octave}</clef-octave-change>`:''}</clef></attributes>`;if(i===0&&!hideTempo)s+=`<direction placement="above"><direction-type><words>${xmlEscape(description)}</words></direction-type></direction>${hideTempo?'':`<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${c.tempo}</per-minute></metronome></direction-type><sound tempo="${c.tempo}"/></direction>`}`;}
     let voice=1;for(const tok of tokens){
       if(tok.voice!==voice){s+=`<backup><duration>${c.meter.bar}</duration></backup>`;voice=tok.voice;}
       if(!tok.notes.length){s+=`<note><rest/><duration>${tok.duration}</duration><voice>${tok.voice}</voice><type>${tok.type}</type></note>`;continue;}
@@ -65,12 +65,72 @@ export function exportMusicXML(c,plan=notationPlan(c)){
   }).join('')+'</part>').join('');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<score-partwise version="4.0"><work><work-title>${title}</work-title></work><identification><creator type="composer">${CATALOGUE} / ${PUBLISHER}</creator><encoding><software>MIDIum</software></encoding><miscellaneous><miscellaneous-field name="original-text">${xmlEscape(c.raster.text)}</miscellaneous-field><miscellaneous-field name="settings">${xmlEscape(description+' / '+c.mode+' / time scale '+c.scale+' / transpose '+c.effectiveTranspose)}</miscellaneous-field><miscellaneous-field name="notation-grid-ticks">${plan.grid}</miscellaneous-field><miscellaneous-field name="quantized-event-count">${plan.quantized}</miscellaneous-field><miscellaneous-field name="original-note-events">${xmlEscape(JSON.stringify(c.notes))}</miscellaneous-field></miscellaneous></identification><defaults><scaling><millimeters>7</millimeters><tenths>40</tenths></scaling></defaults><part-list>${parts}</part-list>${music}</score-partwise>`;
 }
+export const scoreCredit='MIDIum | Lorem Ipsum Editions | LIE006';
+export const creditGap=14;
+
+// Draw at print resolution, independent of the on-screen zoom.
+async function drawCredit(doc,baseline){
+ const font='8px "Fake Receipt", monospace';
+ await document.fonts.load(font,scoreCredit);
+ const canvas=document.createElement('canvas');
+ canvas.width=1500;canvas.height=60;
+ const ctx=canvas.getContext('2d');
+ ctx.scale(5,5);ctx.font=font;ctx.textAlign='center';
+ ctx.fillText(scoreCredit,150,9);
+ doc.addImage(canvas.toDataURL('image/png'),'PNG',147.64,baseline-9,300,12,undefined,'FAST');
+}
+
+// Rasterise only the heading, using the same loaded local face as the editor.
+// The score underneath remains vector notation. No system font file is copied.
+async function drawHeading(doc,heading){
+ const {text,family,bold,italic,underline,colour}=heading;
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const font=size=>(italic?'italic ':'')+(bold?'bold ':'')+size+'px "'+family+'", sans-serif';
+ await document.fonts.load(font(18),text);
+ const width=535;
+ let size=32,lines;
+ do{
+  ctx.font=font(size);
+  lines=[];
+  for(const paragraph of text.split(/\r?\n/)){
+   let line='';
+   for(const part of paragraph.split(/(\s+)/)){
+    if(line&&ctx.measureText(line+part).width>width){lines.push(line);line='';}
+    if(ctx.measureText(part).width<=width)line+=part;
+    else for(const ch of part){
+     if(ctx.measureText(line+ch).width>width){lines.push(line);line='';}
+     line+=ch;
+    }
+   }
+   lines.push(line);
+  }
+  if(lines.length*size*1.45<=300||size<=8)break;
+  size--;
+ }while(true);
+ const step=size*1.45,perPage=Math.floor(680/step);
+ for(let i=0;i<lines.length;i+=perPage){
+  const block=lines.slice(i,i+perPage),height=Math.ceil(block.length*step+8);
+  if(i)doc.addPage();
+  canvas.width=555*5;canvas.height=height*5;ctx.scale(5,5);
+  ctx.fillStyle='white';ctx.fillRect(0,0,555,height);
+  ctx.font=font(size);ctx.fillStyle=colour;ctx.textAlign='center';
+  block.forEach((line,j)=>{
+   const y=4+size+j*step;ctx.fillText(line,277.5,y);
+   if(underline){const w=ctx.measureText(line).width;ctx.fillRect((555-w)/2,y+2,w,1);}
+  });
+  doc.addImage(canvas.toDataURL('image/png'),'PNG',20.14,20,555,height,undefined,'FAST');
+  if(i+perPage>=lines.length){
+   if(height>380){doc.addPage();return 30;}
+   return 28+height;
+  }
+ }
+}
 export class Score {
   constructor(element){this.element=element;this.xml=null;}
-  async render(c){const task=(this.pending||Promise.resolve()).then(()=>this.renderScore(c));this.pending=task.catch(()=>{});return task;}
-  async renderScore(c){
+  async render(c,desktop=false){const task=(this.pending||Promise.resolve()).then(()=>this.renderScore(c,desktop));this.pending=task.catch(()=>{});return task;}
+  async renderScore(c,desktop){
     const plan=notationPlan(c);if(plan.count>96||plan.heads>40000)throw Error(`This is a dense score (${plan.count} bars / ${plan.heads.toLocaleString()} symbols). Score/PDF preview is limited to 96 bars and 40,000 symbols; export MIDI or MusicXML for the complete composition, or shorten the text/time scale.`);
-    const xml=exportMusicXML(c,plan);
+    const xml=exportMusicXML(c,plan,desktop);
     if(this.xml===xml&&this.element.querySelector('svg'))return this.element.querySelectorAll('svg').length;
     // A hidden sheet-music panel has zero layout width. Measure notation in a
     // fixed-width offscreen host so PDF works before the first view switch too.
@@ -79,6 +139,19 @@ export class Score {
     try{
       this.osmd??=new opensheetmusicdisplay.OpenSheetMusicDisplay(this.renderHost,{autoResize:false,backend:'svg',pageFormat:'A4_P',drawTitle:false,drawComposer:false,drawPartNames:true,drawMeasureNumbers:true});
       this.osmd.setLogLevel('error');this.osmd.Zoom=.7;await this.osmd.load(xml);this.osmd.render();
+      if(desktop){
+        // Trim only empty paper above the first system, before adding the paper rectangle.
+        const first=this.renderHost.querySelector('svg');
+        if(first){
+          const box=first.viewBox.baseVal;
+          const inset=Math.floor(first.getBBox().y-box.y-12);
+          if(inset>0&&box.height>inset){
+            const ratio=1-inset/box.height;
+            first.setAttribute('viewBox',[box.x,box.y+inset,box.width,box.height-inset].join(' '));
+            first.setAttribute('height',Number(first.getAttribute('height'))*ratio);
+          }
+        }
+      }
       this.element.replaceChildren(...[...this.renderHost.querySelectorAll('svg')].map(svg=>svg.cloneNode(true)));this.xml=xml;this.plan=plan;this.setColours(c);return this.element.querySelectorAll('svg').length;
     }finally{this.renderHost.remove();}
   }
@@ -95,14 +168,18 @@ export class Score {
       let paper=svg.querySelector('.score-paper');if(!paper){paper=document.createElementNS('http://www.w3.org/2000/svg','rect');paper.classList.add('score-paper');paper.setAttribute('width','100%');paper.setAttribute('height','100%');svg.insertBefore(paper,svg.firstChild);}paper.setAttribute('fill',background);
     }
   }
-  async pdf(c){
-    await this.render(c);const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4',compress:true});
-    doc.setProperties({title:titleOf(c),author:`${CATALOGUE} / ${PUBLISHER}`,subject:`${c.raster.font} / ${c.size} / ${c.tempo} BPM / ${INSTRUMENTS[c.instrument].name}`,creator:'MIDIum'});
+  async pdf(c,heading=null){
+    await this.render(c,!!heading);const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4',compress:true});
+    doc.setProperties({title:heading?.text||titleOf(c),author:`${CATALOGUE} / ${PUBLISHER}`,subject:heading?c.raster.font:`${c.raster.font} / ${c.size} / ${c.tempo} BPM / ${INSTRUMENTS[c.instrument].name}`,creator:'MIDIum'});
     // Convert the notation renderer's vector paths, never a canvas/screen capture.
     const svgs=[...this.element.querySelectorAll('svg')];
     for(let i=0;i<svgs.length;i++){
       if(i)doc.addPage();let top=24;
-      if(i===0){doc.setFont('helvetica','bold');doc.setFontSize(18);const title=doc.splitTextToSize(titleOf(c),535);doc.text(title,297.64,34,{align:'center'});top=42+title.length*21;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('MIDIum / Lorem Ipsum Editions / LIE006',297.64,top,{align:'center'});top+=14;}
+      if(i===0&&heading){
+        top=await drawHeading(doc,heading);
+        await drawCredit(doc,top);
+        top+=creditGap;
+      }else if(i===0){doc.setFont('helvetica','bold');doc.setFontSize(18);const title=doc.splitTextToSize(titleOf(c),535);doc.text(title,297.64,34,{align:'center'});top=42+title.length*21;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('MIDIum / Lorem Ipsum Editions / LIE006',297.64,top,{align:'center'});top+=14;}
       const svg=svgs[i],w=Number(svg.getAttribute('width')),h=Number(svg.getAttribute('height')),scale=Math.min(555/w,(805-top)/h);
       const copy=svg.cloneNode(true);copy.removeAttribute('style');copy.setAttribute('xmlns','http://www.w3.org/2000/svg');for(const text of copy.querySelectorAll('text')){const size=text.getAttribute('font-size');if(size?.endsWith('pt'))text.setAttribute('font-size',parseFloat(size)*4/3+'px');}
       await doc.svg(copy,{x:(595.28-w*scale)/2,y:top,width:w*scale,height:h*scale});

@@ -32,7 +32,10 @@ export class PianoRoll{
  const v=this.viewport,row=this.rowHeight();ctx.save();ctx.beginPath();ctx.rect(this.padding,0,v.clientWidth-this.padding,height);ctx.clip();
  // Keep each note's musical fill; a crisp inner outline identifies its gate.
  ctx.strokeStyle=this.theme?.keyWhite||'#fff9ee';ctx.lineWidth=1.5;
- for(const n of this.c.notes){if(!this.noteActivity.has(n.id))continue;const x=this.padding+n.start/this.c.unit*this.zoom-v.scrollLeft,w=n.duration/this.c.unit*this.zoom,y=(139-n.pitch-this.pitchOffset)*row-v.scrollTop,h=Math.max(.05,Math.min(row*.85,row-.6>0?row-.6:row*.85));if(x+w<this.padding||x>v.clientWidth||y+row<0||y>height)continue;ctx.strokeRect(x+.75,y+1.05,Math.max(.2,w-1.5),Math.max(.2,h-1.5));}
+ for(const n of this.c.notes){if(!this.noteActivity.has(n.id))continue;const x=this.padding+n.start/this.c.unit*this.zoom-v.scrollLeft,w=n.duration/this.c.unit*this.zoom,y=(139-n.pitch-this.pitchOffset)*row-v.scrollTop,h=Math.max(.05,Math.min(row*.85,row-.6>0?row-.6:row*.85));if(x+w<this.padding||x>v.clientWidth||y+row<0||y>height)continue;if(v.closest?.('#desk')&&(h<4||w<4)){
+ // Leave the ink intact when an inner stroke would cover the note.
+ ctx.save();ctx.fillStyle='rgba(0,0,0,.32)';ctx.fillRect(x,y+.3,w,h);ctx.restore();continue;
+ }ctx.strokeRect(x+.75,y+1.05,Math.max(.2,w-1.5),Math.max(.2,h-1.5));}
  ctx.restore();
  }
  cursor(t,follow=true){this.tick=t;this.head.style.display='none';if(!this.c||!this.background.width||this.visible===false)return;const x=this.padding+t/this.c.unit*this.zoom,v=this.viewport;
@@ -42,10 +45,16 @@ export class PianoRoll{
  this.keyboard(ctx,height);ctx.restore();}
  draw(){if(!this.c||!this.viewport.clientWidth||this.visible===false)return;const c=this.c,v=this.viewport,w=v.clientWidth,height=v.clientHeight,dpr=devicePixelRatio||1,row=this.rowHeight(),sy=v.scrollTop,scroll=v.scrollLeft;
  if(this.fitMode)this.zoom=this.fitZoom();this.surface.style.width=Math.max(w,this.padding+c.raster.width*this.zoom+25)+'px';this.surface.style.height=Math.max(height,152*row)+'px';
- const canvas=this.canvas;if(canvas.width!==Math.ceil(w*dpr))canvas.width=Math.ceil(w*dpr);if(canvas.height!==Math.ceil(height*dpr))canvas.height=Math.ceil(height*dpr);canvas.style.width=w+'px';canvas.style.height=height+'px';const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=this.theme?.rollBackground||c.presentation?.background||'#f8f7f3';ctx.fillRect(0,0,w,height);ctx.font='9px Helvetica,Arial,sans-serif';ctx.save();ctx.beginPath();ctx.rect(this.padding,0,w-this.padding,height);ctx.clip();
- for(let p=139;p>=-12;p--){const y=(139-p)*row-sy;if(y+row<0||y>height)continue;if(black(p)){ctx.fillStyle='rgba(105,115,110,.08)';ctx.fillRect(this.padding,y,w,row);}ctx.strokeStyle=p%12===0?'#a9b1a7':'#dee1d9';ctx.beginPath();ctx.moveTo(this.padding,y+row);ctx.lineTo(w,y+row);ctx.stroke();}
+ const canvas=this.canvas;if(canvas.width!==Math.ceil(w*dpr))canvas.width=Math.ceil(w*dpr);if(canvas.height!==Math.ceil(height*dpr))canvas.height=Math.ceil(height*dpr);canvas.style.width=w+'px';canvas.style.height=height+'px';const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);const night=!!this.viewport.closest?.('body.wide.night');ctx.fillStyle=night?'#191c20':this.theme?.rollBackground||c.presentation?.background||'#f8f7f3';ctx.fillRect(0,0,w,height);ctx.font='9px Helvetica,Arial,sans-serif';ctx.save();ctx.beginPath();ctx.rect(this.padding,0,w-this.padding,height);ctx.clip();
+ for(let p=139;p>=-12;p--){const y=(139-p)*row-sy;if(y+row<0||y>height)continue;if(black(p)){ctx.fillStyle='rgba(105,115,110,.08)';ctx.fillRect(this.padding,y,w,row);}ctx.strokeStyle=night?(p%12===0?'#555c64':'#30353b'):p%12===0?'#a9b1a7':'#dee1d9';ctx.beginPath();ctx.moveTo(this.padding,y+row);ctx.lineTo(w,y+row);ctx.stroke();}
  const beatWidth=c.meter.bar/c.unit*this.zoom,startBeat=Math.floor(Math.max(0,scroll-this.padding)/beatWidth);
- for(let beat=startBeat;beat*beatWidth+this.padding-scroll<w;beat++){const x=this.padding+beat*beatWidth-scroll;ctx.strokeStyle='#b2b9ad';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,height);ctx.stroke();}
- ctx.fillStyle=c.presentation?.ink||'#40658a';for(const n of c.notes){const x=this.padding+n.start/c.unit*this.zoom-scroll,nw=n.duration/c.unit*this.zoom,y=(139-n.pitch-this.pitchOffset)*row-sy;if(x+nw<this.padding||x>w||y+row<0||y>height)continue;ctx.fillRect(x,y+.3,nw,Math.max(.05,Math.min(row*.85,row-.6>0?row-.6:row*.85)));}ctx.restore();
+ for(let beat=startBeat;beat*beatWidth+this.padding-scroll<w;beat++){const x=this.padding+beat*beatWidth-scroll;ctx.strokeStyle=night?'#41474e':'#b2b9ad';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,height);ctx.stroke();}
+ ctx.fillStyle=night&&(!c.presentation?.ink||c.presentation.ink==='#000000')?'#a5df83':this.viewport.closest?.('#desk')&&c.presentation?.ink==='#000000'?'#73ad56':c.presentation?.ink||'#40658a';const compactOutline=c.mode==='outline'&&v.closest?.('#desk');
+ for(const n of c.notes){const x=this.padding+n.start/c.unit*this.zoom-scroll,nw=n.duration/c.unit*this.zoom,y=(139-n.pitch-this.pitchOffset)*row-sy;if(x+nw<this.padding||x>w||y+row<0||y>height)continue;
+ if(compactOutline){
+  // Adjacent pitches meet at the same device pixel. Keep the exact horizontal gate.
+  const top=Math.round(y*dpr),bottom=Math.round((y+row)*dpr);
+  ctx.fillRect(x,top/dpr,nw,Math.max(1,bottom-top)/dpr);
+ }else ctx.fillRect(x,y+.3,nw,Math.max(.05,Math.min(row*.85,row-.6>0?row-.6:row*.85)));}ctx.restore();
  this.keyboard(ctx,height);if(this.background.width!==canvas.width)this.background.width=canvas.width;if(this.background.height!==canvas.height)this.background.height=canvas.height;this.background.getContext('2d').drawImage(canvas,0,0);this.cursor(this.tick,false);}
 }
