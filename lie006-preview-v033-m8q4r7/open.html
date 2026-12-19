@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Opening MIDIum</title>
+<style>
+ body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;text-align:center;background:#eaf0fc;color:#141419;font:16px Helvetica,Arial,sans-serif}
+ a{color:inherit}
+</style>
+<p role="status">Opening MIDIum…</p>
+<a href="./">Continue to MIDIum</a>
+<script>
+ // Older workers cache the instrument and ignore query strings. This small
+ // entry page is deliberately outside their file list. It never reloads other tabs.
+ (async()=>{
+  const sw=navigator.serviceWorker;
+  if(!sw || !sw.controller)return location.replace('./');
+  const registration=await sw.getRegistration('./');
+  if(!registration || registration.scope!==new URL('./',location.href).href)return location.replace('./');
+  await registration.update();
+  const next=registration.installing||registration.waiting||registration.active;
+  if(next)await new Promise((resolve,reject)=>{
+   const check=()=>{
+    if(next.state==='activated')resolve();
+    if(next.state==='redundant')reject();
+   };
+   next.addEventListener('statechange',check);
+   check();
+  });
+  location.replace('./');
+ })().catch(()=>{document.querySelector('p').textContent='Couldn’t check for an update. You can still open the saved version.'});
+</script>
+</html>
