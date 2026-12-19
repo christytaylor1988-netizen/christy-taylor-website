@@ -69,7 +69,7 @@ async function showScore(){
  finally{scoreBusy=false;$('score').classList.remove('score-pending');if(source!==composition||desktopScore!==wide())showScore();}
 }
 let viewRequest=0;
-for(const b of document.querySelectorAll('[data-view]'))b.onclick=async()=>{const request=++viewRequest;displayView=b.dataset.view;syncRollZoom();if($('languageNotice'))$(displayView==='sheet'?'sheetView':'pianoView').append($('languageNotice'));for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button===b));$('pianoView').hidden=displayView!=='piano';$('sheetView').hidden=displayView!=='sheet';$('textView').hidden=displayView!=='text';if(displayView==='sheet'){sheetZoom=initialScoreZoom();await showScore();layoutScore();document.querySelector('.sheet-scroll').scrollTo(0,0);}else roll.draw();if(mobile&&!wide()&&request===viewRequest)$(displayView==='sheet'?'sheetView':displayView==='text'?'textView':'pianoView').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
+for(const b of document.querySelectorAll('[data-view]'))b.onclick=async()=>{const request=++viewRequest;displayView=b.dataset.view;syncRollZoom();for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button===b));$('pianoView').hidden=displayView!=='piano';$('sheetView').hidden=displayView!=='sheet';$('textView').hidden=displayView!=='text';if(displayView==='sheet'){sheetZoom=initialScoreZoom();await showScore();layoutScore();document.querySelector('.sheet-scroll').scrollTo(0,0);}else roll.draw();if(mobile&&!wide()&&request===viewRequest)$(displayView==='sheet'?'sheetView':displayView==='text'?'textView':'pianoView').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});};
 function initialScoreZoom(){return wide()&&desktopMedia.matches ? .5 : 1;}
 let sheetZoom=1;
 document.addEventListener('midium-layout',()=>{if(displayView==='sheet'){sheetZoom=initialScoreZoom();showScore();layoutScore();}});
@@ -135,8 +135,7 @@ const originalText=()=>wide()&&$('source').dataset.demo==='true'?DEFAULT_TEXT:$(
 const sourceText=()=>workspace?.language.current?.text??originalText();
 let followLanguage=false,printing=false;
 function outputBlocked(){
- const state=workspace?.language.current;
- return !!(composing||waitingForFace||timer||state?.pending||state?.failed);
+ return !!(composing||waitingForFace||timer);
 }
 function changeLanguage(){
  followLanguage=followLanguage||player.playing;
@@ -193,11 +192,9 @@ function buildPhrase(raster){
 function refreshActions(){
  const blocked=outputBlocked();
  const empty=!composition?.notes.length||blocked;
- const translating=workspace?.language.current;
- const stale=!!(translating?.pending||translating?.failed||!composition);
+ const stale=!composition;
  $('rollViewport').classList.toggle('output-stale',stale);
  $('score').classList.toggle('output-stale',stale);
- $('rollViewport').setAttribute('aria-busy',String(!!translating?.pending));
  $('pdf').disabled=empty||printing;
  for(const k of ['play','midi','musicxml'])$(k).disabled=empty;
  if($('undoInk'))$('undoInk').disabled=!undoEdits.length;
@@ -224,16 +221,7 @@ function changeScale(){
 function generate(){
  if(composing||!ready)return;
  clearTimeout(timer);timer=0;
- const state=workspace?.language.set(originalText(),generate);
- if(state?.pending||state?.failed){
-  player.stop();
-  if(state.failed)followLanguage=false;
-  refreshActions();
-  const notice=$('languageNotice');
-  if(notice)$(displayView==='sheet'?'sheetView':'pianoView').append(notice);
-  if(displayView==='sheet')$('sheetStatus').textContent=state.failed?'Translation unavailable.':'Translating…';
-  return;
- }
+ workspace?.language.set(originalText(),generate,()=>player.playing||starting||roll.stroke||printing||recorder.state==='recording');
  const face=$('font').value;
  const pending=prepareTypeface(face);
  if(pending){

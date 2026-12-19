@@ -557,10 +557,11 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
 #desk #sequencePanel #addLanguage{flex:none;font-size:13px}
 #desk #pianoView,#desk #sheetView{position:relative}
 #desk #languageNotice:not([hidden]){
- position:absolute;inset:1px 1px 18px;z-index:3;display:flex;align-items:center;
- justify-content:center;gap:9px;background:var(--cream);color:var(--ink);font:13px/1.2 Helvetica,Arial,sans-serif
+ display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;
+ margin:0 0 var(--gap);padding:3px 5px;color:var(--ink);font:12px/1.25 Helvetica,Arial,sans-serif
 }
-#desk #languageNotice button{font-size:12px;min-height:26px}
+#desk #languageNotice button{font-size:13px;min-height:30px;flex:none}
+@media(max-width:979px){#desk #languageNotice button{min-height:40px}}
 #desk #rollViewport.output-stale #rollSurface,
 #desk #score:is(.output-stale,.score-pending){visibility:hidden}
 #desk .score-brand .composition-title{white-space:pre-wrap}

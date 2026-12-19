@@ -29,7 +29,10 @@ export function outputPlan(text,target,knownSource=''){
 // Cache only completed translations. A plan always refers to the editable
 // input, never to the result of an earlier section.
 export function createTranslator(request){
+ // Reuse completed versions only while editing the same active phrase.
+ // Replacing it discards all previous translations. Never persist a phrase.
  const cache=new Map();
+ let activeText=null;
  let active;
  function cancel(){
   active?.abort();
@@ -37,6 +40,8 @@ export function createTranslator(request){
  }
  async function resolveAll(plans){
   cancel();
+  const phrase=plans.find(p=>!p.direct)?.text??null;
+  if(phrase!==activeText){cache.clear();activeText=phrase;}
   const controller=active=new AbortController(),signal=controller.signal;
   const results=[];
   try{
@@ -44,7 +49,7 @@ export function createTranslator(request){
    // deleting a character can cancel the rest of an obsolete sequence.
    for(const plan of plans){
     if(plan.direct){results.push(plan.text);continue;}
-    const key=JSON.stringify([plan.source,plan.target,plan.text]);
+    const key=plan.source+'/'+plan.target;
     if(!cache.has(key)){
      const value=await request(plan,signal);
      if(signal.aborted)return null;
@@ -60,20 +65,25 @@ export function createTranslator(request){
    throw e;
   }finally{if(active===controller)active=null;}
  }
- return {resolveAll,cancel};
+ return {resolveAll,cancel,clear(){cancel();cache.clear();activeText=null;}};
 }
 
 async function request(plan,signal){
- const endpoint=new URL('/d/translate',document.baseURI);
+ if(plan.direct||plan.target==='typed'||plan.source===plan.target)return plan.text;
+ // Static builds use the isolated translation service. The Mac preview
+ // retains its local Python engine. Never send a phrase in the URL.
+ const hosted=['christytaylor.co.uk','www.christytaylor.co.uk'].includes(location.hostname);
+ const endpoint=new URL('/d/translate',hosted?'https://midium-language-16b9d13.onrender.com':location.origin);
  // Coalesce a burst of sequence edits before asking the local
  // translator to load a model. Other tabs may be using it as well.
  await Promise.resolve();
  const options={method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify(plan),cache:'no-store',credentials:'omit',signal};
+  body:JSON.stringify({text:plan.text,source:plan.source,target:plan.target}),
+  cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal};
  for(let attempt=0;attempt<3;attempt++){
   if(signal.aborted)return;
   const response=await fetch(endpoint,options);
-  if(response.ok)return (await response.json()).text;
+  if(response.ok&&response.headers.get('content-type')?.includes('application/json'))return (await response.json()).text;
   if(response.status!==429&&response.status!==503)break;
   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,200*(attempt+1)));
  }
@@ -103,7 +113,7 @@ export function installLanguage(panel,aa,onChange){
  notice.id='languageNotice';notice.hidden=true;
  notice.innerHTML='<span role="status" aria-live="polite"></span><button type="button" id="retryLanguage" hidden>Retry</button>';
  const [message,retry]=notice.children;
- document.getElementById('pianoView').append(notice);
+ panel.after(notice);
  const translator=createTranslator(request);
  let sequence=['typed'],current=null,identified=null,timeout;
  function invalidate(){
@@ -183,7 +193,7 @@ export function installLanguage(panel,aa,onChange){
   message.textContent=value;
   retry.hidden=state!=='error';
  }
- function set(text,complete){
+ function set(text,complete,busy=()=>false){
   if(current?.original===text)return current;
   const source=identified?.text===text?identified.source:detectLanguage(text,sequence[0]);
   identified=sequence.length===1&&sequence[0]==='typed'?null:{text,source};
@@ -202,24 +212,38 @@ export function installLanguage(panel,aa,onChange){
    feedback(text?'ready':'empty');
   };
   if(plans.every(p=>p.direct)){
-   translator.cancel();finish(plans.map(p=>p.text));
+   translator.clear();finish(plans.map(p=>p.text));
   }else{
+   // Generate a real, playable original immediately. Keep one copy of it
+   // until every requested version is ready for the same editor revision.
+   state.text=text;
+   state.sections=[{id:'typed',label:languages.typed,text}];
    state.pending=true;
-   feedback('loading',plans.length>1?'Translating sequence…':'Translating…');
+   feedback('loading','Translating… Play and export use the original text.');
    const fail=reason=>{
     if(current!==state)return;
     clearTimeout(timeout);translator.cancel();
     state.pending=false;state.failed=true;
-    feedback('error',reason);
-    complete();
+    feedback('error',reason+' Using original text.');
    };
    if(Array.from(text).length>2000){
     queueMicrotask(()=>fail('Use 2,000 characters or fewer.'));
    }else{
-    timeout=setTimeout(()=>fail('Translation timed out.'),30000+5000*(plans.length-1));
+    timeout=setTimeout(()=>fail('Translation timed out.'),95000+12000*(plans.length-1));
     translator.resolveAll(plans).then(values=>{
      if(current!==state||values===null)return;
-     clearTimeout(timeout);finish(values);complete();
+     clearTimeout(timeout);
+     if(Array.from(values.join(' ')).length>2000)return fail('Translation too long.');
+     const apply=()=>{
+      if(current!==state)return;
+      // A response must not interrupt a take, the playhead or a stroke.
+      if(busy()){
+       if(field.dataset.state!=='waiting')feedback('waiting','Translation ready. Finish playing or drawing to apply.');
+       timeout=setTimeout(apply,140);return;
+      }
+      finish(values);complete();
+     };
+     apply();
     },()=>fail('Translation unavailable.'));
    }
   }
@@ -232,13 +256,13 @@ export function installLanguage(panel,aa,onChange){
   get translating(){return sequence.some(id=>id!=='typed');},
   get current(){return current;},
   restore(saved){
-   invalidate();identified=null;close();
+   invalidate();translator.clear();identified=null;close();
    sequence=(Array.isArray(saved)?saved:[saved]).filter(id=>Object.hasOwn(languages,id));
    if(!sequence.length)sequence=['typed'];
    paint();
   },
   dispose(){
-   invalidate();document.removeEventListener('pointerdown',outside,true);
+   invalidate();translator.clear();document.removeEventListener('pointerdown',outside,true);
    document.removeEventListener('focusin',outside);
    window.removeEventListener('resize',position);field.remove();notice.remove();
   }

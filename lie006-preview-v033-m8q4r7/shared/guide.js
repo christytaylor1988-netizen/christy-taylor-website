@@ -28,11 +28,11 @@ const pages=[
   '<li><b>Scramble（打乱）</b> 把字形切成一片片，再左右移动，改变音符出现的时间。</li>'+
   '<li><b>Stretch（拉伸）</b> 在时间轴上拉开音符或缩短它们之间的距离。<b>Speed（速度）</b> 调整播放头经过音符的速度。可以先用拉伸做大幅调整，再用速度微调。</li></ul>'],
  ['Play in different languages',
-  '<p>Choose <b>Aa → Language → As typed</b> to play what you type or paste, including accents and punctuation. You can use your own keyboard or input method. Choose another language and MIDIum translates the whole phrase when you pause typing. If your text is already in the selected language, it plays as entered. Your original text stays editable.</p>'+
+  '<p>Choose <b>Aa → Language → As typed</b> to play what you type or paste, including accents and punctuation. You can use your own keyboard or input method. Choose another language and MIDIum translates the whole phrase when you pause typing. If your text is already in the selected language, it plays as entered. Your original text stays editable. Only translation requests send text to MIDIum’s translator. It does not save or log your text. While waiting or if translation fails, you can play and export the original.</p>'+
   '<p>Try <b>Simplified Chinese, Greek, Russian, Arabic, Hindi, Japanese or Korean</b>. Tap <b>+</b> beside <b>Language</b> to add, reorder or remove versions.</p>'+
   '<p class="guideNote">Type <b>“I like rain”</b> and choose <b>As typed → Greek → Korean</b>. The three versions run one after the other, with a normal word space between them. They play and export as one sequence. Edit the original once and all the versions update.</p>',
   '用不同语言演奏',
-  '<p>选择 <b>Aa → Language（语言）→ As typed（按原文）</b>，就会按原样演奏你输入或粘贴的内容，重音符号和标点也会保留。你可以使用自己熟悉的键盘和输入法。选择另一种语言后，停一下，MIDIum 就会翻译整句话。如果输入的内容已经是所选语言，就会按原样演奏。原文随时可以编辑。</p>'+
+  '<p>选择 <b>Aa → Language（语言）→ As typed（按原文）</b>，就会按原样演奏你输入或粘贴的内容，重音符号和标点也会保留。你可以使用自己熟悉的键盘和输入法。选择另一种语言后，停一下，MIDIum 就会翻译整句话。如果输入的内容已经是所选语言，就会按原样演奏。原文随时可以编辑。只有需要翻译时，才会把文字发送到 MIDIum 的翻译服务。服务不会保存文字，也不会把文字写入日志。等待翻译时或翻译失败时，仍可播放和导出原文。</p>'+
   '<p>可以试试<b>简体中文、希腊语、俄语、阿拉伯语、印地语、日语或韩语</b>。点 <b>Language（语言）</b> 旁边的 <b>+</b>，可以添加语言版本、调整顺序或移除版本。</p>'+
   '<p class="guideNote">试试输入 <b>“I like rain”</b>，然后选择 <b>按原文 → 希腊语 → 韩语</b>。三个版本会依次排列，中间留一个普通词之间的空格，播放和导出时都是一整段。改一次原文，所有版本都会更新。</p>'],
  ['Draw on the piano roll',
