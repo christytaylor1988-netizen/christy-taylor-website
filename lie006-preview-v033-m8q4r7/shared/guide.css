@@ -1,0 +1,87 @@
+/* One stable frame for the seven pages. Only the article scrolls. */
+#desk .liveTools{display:flex;gap:6px;align-items:stretch;flex:none}
+#desk footer #guideButton{padding:0;width:34px;min-width:34px;font:700 19px/1 Helvetica,Arial,sans-serif}
+#desk #stutter{position:relative;touch-action:none;-webkit-touch-callout:none}
+#desk #stutter[aria-pressed=true] .holdDesk{visibility:hidden}
+#desk #stutter #repeatLength:not([hidden]){display:grid;place-items:center;position:absolute;inset:0;font:700 15px/1.1 Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;color:inherit;pointer-events:none}
+#desk #guide{
+ --guide-pad:20px;
+ box-sizing:border-box;min-width:0;min-height:0;width:min(500px,calc(100vw - 24px));max-width:none;
+ height:min(560px,calc(100vh - 32px));height:min(560px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+ max-height:none;margin:auto;padding:0;overflow:hidden;border:var(--rule);border-radius:6px;
+ background:var(--background);color:var(--ink);box-shadow:0 14px 48px #15141135;
+ text-align:left;font:15px/1.48 'Helvetica Neue',Arial,sans-serif
+}
+#desk #guide[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#guide::backdrop{background:#17161462;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+html:has(#guide[open]),body:has(#guide[open]){overflow:hidden}
+#desk #guide .guideHead,#desk #guide .guideFoot{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px var(--guide-pad)}
+#desk #guide .guideHead{border-bottom:var(--rule)}
+#desk #guide .guideFoot{border-top:var(--rule)}
+#desk #guideLanguages{display:flex;gap:0}
+#desk #guideLanguages button:first-child{border-radius:3px 0 0 3px}
+#desk #guideLanguages button:last-child{border-radius:0 3px 3px 0;margin-left:-1px}
+#desk #guide button{height:38px;min-height:38px;padding:0 13px;line-height:1;font-size:14px;border-radius:3px;text-transform:none}
+body.wide #desk #guide #guideLanguages button[aria-pressed=true]{background:var(--ink);color:var(--background)}
+#desk #guide button:focus-visible{position:relative;z-index:1;outline:2px solid var(--ink);outline-offset:2px}
+#desk #guide .guideFoot button{width:60px;font:normal 29px/.9 Arial,sans-serif;padding:0 0 4px}
+#desk #guide button:disabled{opacity:.32;cursor:default}
+#desk #guideCount{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+#desk #guide article{
+ min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:var(--guide-pad);overflow-wrap:anywhere;
+ background:color-mix(in srgb,var(--cream) 64%,var(--background));scrollbar-width:thin
+}
+#desk #guide article:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+#desk #guide #guideTitle{margin:0 0 .65em;color:inherit;font:700 23px/1.16 'Helvetica Neue',Arial,sans-serif;text-transform:none;letter-spacing:-.025em}
+#desk #guide :is(p,ul,li){font:inherit;color:inherit;margin:0;letter-spacing:normal;text-transform:none}
+#desk #guide ul{list-style:disc;padding:0 0 0 1.2em}
+#desk #guide li+li{margin-top:.55em}
+#desk #guide #guideCopy>*+*{margin-top:.9em}
+#desk #guide .guideNote{border-left:3px solid var(--highlight);padding:8px 12px;background:var(--background)}
+#desk #guide:lang(zh-Hans) article{line-height:1.65;line-break:strict}
+#desk #guide .guideHues{list-style:none;padding:0}
+#desk #guide .guideHues li{position:relative;padding-left:1.4em}
+#desk #guide .guideHues li:before{content:'';position:absolute;top:.36em;left:0;width:.8em;height:.8em;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #0003}
+.guideHues li:nth-child(1){--swatch:linear-gradient(90deg,#ed3830 50%,#ff8b1c 50%)}
+.guideHues li:nth-child(2){--swatch:#ffe000}
+.guideHues li:nth-child(3){--swatch:#2db75b}
+.guideHues li:nth-child(4){--swatch:#307afe}
+.guideHues li:nth-child(5){--swatch:#9449ed}
+.guideHues li:nth-child(6){--swatch:#ff2092}
+@media(max-width:540px){
+ #desk #guide{--guide-pad:15px;height:min(620px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));font-size:16px}
+ #desk #guide .guideHead,#desk #guide .guideFoot{padding:8px 12px}
+ #desk #guide button{height:44px;min-height:44px;padding-inline:11px}
+ #desk #guide .guideFoot button{width:65px}
+ #desk #guide #guideTitle{font-size:22px}
+}
+/* Shared colour surfaces leave the actual colour wheels and swatches untouched. */
+body.wide #desk{--button-paper:color-mix(in srgb,var(--desktop-tint) 34%,white);--selected-paper:var(--highlight);--selected-ink:var(--highlight-ink)}
+body.wide.night #desk{--button-paper:color-mix(in srgb,var(--desktop-tint) 23%,#25262c)}
+body.wide[data-theme] #desk :is(button,select):not(#themeColour,#themeSamples *,#themeCustom,#themeClose,#colourField,#colourHue),
+body.wide[data-theme] #desk #rack .tabs button,
+body.wide[data-theme] #desk #sounds #myTabs #saveTab{
+ background-color:var(--button-paper);color:var(--ink)
+}
+body.wide[data-theme] #desk :is(#entry,#typeDesk,#pencilTools,#sounds,.scope-title,.transport,#rack,footer,.guideHead) button:is([aria-pressed=true],[aria-expanded=true]):not([data-tint]),
+body.wide[data-theme] #desk :is(#play,#midi,#confirmSave,#pdf){
+ background-color:var(--selected-paper);color:var(--selected-ink);border-color:var(--ink)
+}
+body.wide[data-theme] #desk :is(#entry,#typeDesk,#pencilTools,#sounds,.scope-title,.transport,#rack,footer) button:is([aria-pressed=true],[aria-expanded=true]):not([data-tint]){box-shadow:inset 0 0 0 1px var(--ink)}
+body.wide[data-theme] #desk #guide #guideLanguages button[aria-pressed=true]{background:var(--ink);color:var(--background)}
+body.wide[data-theme] #desk #stutter[aria-pressed=true] #repeatLength{color:var(--selected-ink)}
+@media(max-width:979px){
+ #desk footer .liveTools{gap:8px}
+ #desk footer #guideButton{width:48px;min-width:48px;min-height:48px;font-size:22px}
+}
+#desk #guide #guideTitle{display:block;min-height:0;height:auto;padding:0;border:0;text-align:left}
+#desk #guideCopy .guideNote{font-size:.95em}
+#desk #guide .guideFoot{position:relative}
+#desk #guide .guideFoot.hasMore:before{content:'';position:absolute;bottom:100%;left:0;right:0;height:18px;pointer-events:none;background:linear-gradient(transparent,var(--cream))}
+body.wide.night #desk{--selected-paper:color-mix(in srgb,var(--desktop-tint) 35%,#494950);--selected-ink:#fff}
+body.wide.night #desk :is(#play,#midi,#pdf,#confirmSave){color:var(--selected-ink);background-color:var(--selected-paper)}
+@media(max-width:540px){
+ #desk #guide{height:min(690px,calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+ #desk #guide:lang(zh-Hans) article{line-height:1.55}
+}

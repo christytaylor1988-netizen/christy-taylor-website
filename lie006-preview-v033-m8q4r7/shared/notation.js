@@ -1,3 +1,4 @@
+import {paragraphDirection} from './glyphs.js?v=aligned-v15';
 import {PPQ,INSTRUMENTS,CATALOGUE,PUBLISHER,titleOf} from './events.js?v=aligned-v15';
 export const xmlEscape=s=>String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
 const durations=[[1920,'whole'],[960,'half'],[480,'quarter'],[240,'eighth'],[120,'16th'],[60,'32nd'],[30,'64th'],[15,'128th']];
@@ -80,11 +81,35 @@ async function drawCredit(doc,baseline){
  doc.addImage(canvas.toDataURL('image/png'),'PNG',147.64,baseline-9,300,12,undefined,'FAST');
 }
 
+// Break long words at grapheme boundaries, never between a consonant
+// and a mark. Older browsers can shrink an entire word instead.
+export function titleLines(text,measure,width){
+ const lines=[];
+ const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+ for(const paragraph of text.split(/\r\n?|\n/)){
+  const direction=paragraphDirection(paragraph);
+  let line='';
+  const flush=()=>{lines.push({text:line,direction});line='';};
+  for(const word of paragraph.split(/(\s+)/u)){
+   if(!word)continue;
+   if(line&&measure(line+word,direction)>width)flush();
+   if(!segmenter||measure(word,direction)<=width)line+=word;
+   else for(const {segment} of segmenter.segment(word)){
+    if(line&&measure(line+segment,direction)>width)flush();
+    line+=segment;
+   }
+  }
+  flush();
+ }
+ return lines;
+}
+
 // Rasterise only the heading, using the same loaded local face as the editor.
 // The score underneath remains vector notation. No system font file is copied.
 async function drawHeading(doc,heading){
  const {text,family,bold,italic,underline,colour}=heading;
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ canvas.lang=heading.lang||'en';
  const stack=heading.fontStack||'"'+family+'", sans-serif';
  const font=size=>(italic?'italic ':'')+(bold?'bold ':'')+size+'px '+stack;
  try{await document.fonts?.load(font(18),text);}catch{/* Canvas uses the same fallback as the roll. */}
@@ -92,19 +117,10 @@ async function drawHeading(doc,heading){
  let size=32,lines;
  do{
   ctx.font=font(size);
-  lines=[];
-  for(const paragraph of text.split(/\r?\n/)){
-   let line='';
-   for(const part of paragraph.split(/(\s+)/)){
-    if(line&&ctx.measureText(line+part).width>width){lines.push(line);line='';}
-    if(ctx.measureText(part).width<=width)line+=part;
-    else for(const ch of part){
-     if(ctx.measureText(line+ch).width>width){lines.push(line);line='';}
-     line+=ch;
-    }
-   }
-   lines.push(line);
-  }
+  lines=titleLines(text,(value,direction)=>{
+   ctx.direction=direction;
+   return ctx.measureText(value).width;
+  },width);
   if(lines.length*size*1.45<=300||size<=8)break;
   size--;
  }while(true);
@@ -115,9 +131,11 @@ async function drawHeading(doc,heading){
   canvas.width=555*5;canvas.height=height*5;ctx.scale(5,5);
   ctx.fillStyle='white';ctx.fillRect(0,0,555,height);
   ctx.font=font(size);ctx.fillStyle=colour;ctx.textAlign='center';
-  block.forEach((line,j)=>{
-   const y=4+size+j*step;ctx.fillText(line,277.5,y);
-   if(underline){const w=ctx.measureText(line).width;ctx.fillRect((555-w)/2,y+2,w,1);}
+  block.forEach(({text:line,direction},j)=>{
+   ctx.direction=direction;
+   const y=4+size+j*step;
+   ctx.fillText(line,277.5,y,width);
+   if(underline){const w=Math.min(width,ctx.measureText(line).width);ctx.fillRect((555-w)/2,y+2,w,1);}
   });
   doc.addImage(canvas.toDataURL('image/png'),'PNG',20.14,20,555,height,undefined,'FAST');
   if(i+perPage>=lines.length){

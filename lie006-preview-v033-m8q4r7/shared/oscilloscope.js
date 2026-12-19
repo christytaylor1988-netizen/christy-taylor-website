@@ -1,20 +1,50 @@
 // Read-only stereo analysis. Display modes never change the audio signal.
 export class Oscilloscope {
  constructor(canvas,toggle,source){
-  this.canvas=canvas;this.toggle=toggle;this.source=source;this.enabled=true;this.mode='stereo';this.history=Array.from({length:24},()=>({samples:new Float32Array(256),time:0}));this.historyHead=0;this.historyCount=0;this.historyTime=-Infinity;this.autoScale=true;this.zoom=1;this.spread=0;this.spreadSamples=new Float32Array(512);this.scales={};this.frame=0;this.last=0;this.buffers=[new Float32Array(2048),new Float32Array(2048)];this.draws=0;
-  this.panel=canvas.closest('.oscilloscope');this.selector=this.panel?.querySelector('#scopeMode');
-  try{const saved=JSON.parse(localStorage.getItem('midium.pro.scope')||'null');if(saved){if(['mono','stereo','mirror','lissajous','persistence','waterfall'].includes(saved.mode))this.mode=saved.mode;if(saved.mode==='geometric')this.mode='lissajous';if(typeof saved.enabled==='boolean')this.enabled=saved.enabled;}}catch{}
-  toggle.onclick=()=>{this.enabled=!this.enabled;this.updateUI();this.save();if(this.enabled){this.draw(false);this.wake();}else this.sleep();};
-  if(this.selector)this.selector.onchange=()=>{this.mode=this.selector.value;this.clearHistory();this.updateUI();this.save();this.draw(!!this.analysers);this.wake();};
+  this.canvas=canvas;this.toggle=toggle;this.source=source;this.enabled=false;this.mode='stereo';this.history=Array.from({length:24},()=>({samples:new Float32Array(256),time:0}));this.historyHead=0;this.historyCount=0;this.historyTime=-Infinity;this.autoScale=true;this.zoom=1;this.spread=0;this.spreadSamples=new Float32Array(512);this.scales={};this.frame=0;this.last=0;this.buffers=[new Float32Array(2048),new Float32Array(2048)];this.draws=0;
+  this.panel=canvas.closest('.oscilloscope');
+  this.plot=canvas.closest('.scope-plot');
+  this.label=this.plot.querySelector('#scopeLabel');
+  const modes=['stereo','mono','mirror','lissajous','persistence','waterfall'];
+  try{
+   const saved=JSON.parse(localStorage.getItem('midium.pro.scope')||'null');
+   if(modes.includes(saved?.mode))this.mode=saved.mode;
+   if(saved?.mode==='geometric')this.mode='lissajous';
+  }catch{}
+  // Restore the last view, but always start with the panel tucked away.
+  toggle.onclick=()=>{
+   this.enabled=!this.enabled;
+   this.updateUI();
+   if(this.enabled){this.draw(false);this.wake();}
+   else this.sleep();
+  };
+  this.plot.onclick=()=>{
+   if(!this.enabled)return;
+   this.mode=modes[(modes.indexOf(this.mode)+1)%modes.length];
+   this.clearHistory();this.updateUI();this.save();
+   this.draw(!!this.analysers);this.wake();
+  };
   this.autoButton=this.panel?.querySelector('#scopeAuto');this.zoomInput=this.panel?.querySelector('#scopeZoom');if(this.autoButton)this.autoButton.onclick=()=>{this.autoScale=!this.autoScale;this.updateUI();this.save();this.wake();};if(this.zoomInput)this.zoomInput.oninput=()=>{this.zoom=Number(this.zoomInput.value);this.updateUI();this.save();this.wake();};
   this.spreadInput=this.panel?.querySelector('#scopeSpread');if(this.spreadInput)this.spreadInput.oninput=()=>{this.spread=Number(this.spreadInput.value);this.updateUI();this.save();this.wake();};
   this.visible=true;if(typeof IntersectionObserver!=='undefined')new IntersectionObserver(entries=>{this.visible=entries[0].isIntersecting;if(this.visible)this.wake();else{cancelAnimationFrame(this.frame);this.frame=0;}}).observe(canvas);
-  this.panel?.classList.add('scope-initial');this.updateUI();requestAnimationFrame(()=>requestAnimationFrame(()=>this.panel?.classList.remove('scope-initial')));this.resize=new ResizeObserver(()=>{if(this.enabled)this.draw(false);});this.resize.observe(canvas);
+  this.panel?.classList.add('scope-initial');this.updateUI();requestAnimationFrame(()=>requestAnimationFrame(()=>this.panel?.classList.remove('scope-initial')));this.resize=new ResizeObserver(()=>{
+   this.channelFont=canvas.closest('#desk')&&matchMedia('(min-width: 980px)').matches?'7px Helvetica':'8px Helvetica';
+   if(this.enabled)this.draw(false);
+  });this.resize.observe(canvas);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.sleep();else this.wake();});if(this.enabled)this.draw(false);
  }
  setTheme(theme){this.traceColour=theme.scope;this.draw(!!this.analysers);}
- save(){try{localStorage.setItem('midium.pro.scope',JSON.stringify({mode:this.mode,enabled:this.enabled,autoScale:this.autoScale,zoom:this.zoom,spread:this.spread}));}catch{}}
- updateUI(){const spreadRow=this.panel?.querySelector('.scope-spread');if(spreadRow)spreadRow.hidden=!this.enabled||this.mode!=='lissajous';if(this.spreadInput){this.spreadInput.value=this.spread;this.panel.querySelector('#scopeSpreadValue').value=this.spread+'%';}const scaled=this.mode==='mirror'||this.mode==='lissajous';const controls=this.panel?.querySelector('.scope-scale');if(controls)controls.hidden=!this.enabled||!scaled;if(this.autoButton){this.autoButton.textContent='AUTO SCALE '+(this.autoScale?'ON':'OFF');this.autoButton.setAttribute('aria-pressed',String(this.autoScale));}if(this.zoomInput){this.zoomInput.value=this.zoom;this.panel.querySelector('#scopeZoomValue').value=this.zoom.toFixed(2)+'×';}this.toggle.textContent=this.enabled?'OFF':'ON';this.toggle.setAttribute('aria-pressed',String(this.enabled));this.toggle.setAttribute('aria-label',this.enabled?'Turn oscilloscope off':'Turn oscilloscope on');this.panel?.classList.toggle('is-off',!this.enabled);this.panel?.querySelector('.scope-plot')?.setAttribute('aria-hidden',String(!this.enabled));if(this.selector){this.selector.value=this.mode;this.selector.parentElement.hidden=!this.enabled;}}
+ save(){try{localStorage.setItem('midium.pro.scope',JSON.stringify({mode:this.mode,autoScale:this.autoScale,zoom:this.zoom,spread:this.spread}));}catch{}}
+ updateUI(){const spreadRow=this.panel?.querySelector('.scope-spread');if(spreadRow)spreadRow.hidden=!this.enabled||this.mode!=='lissajous';if(this.spreadInput){this.spreadInput.value=this.spread;this.panel.querySelector('#scopeSpreadValue').value=this.spread+'%';}const scaled=this.mode==='mirror'||this.mode==='lissajous';const controls=this.panel?.querySelector('.scope-scale');if(controls)controls.hidden=!this.enabled||!scaled;if(this.autoButton){this.autoButton.textContent='AUTO SCALE '+(this.autoScale?'ON':'OFF');this.autoButton.setAttribute('aria-pressed',String(this.autoScale));}if(this.zoomInput){this.zoomInput.value=this.zoom;this.panel.querySelector('#scopeZoomValue').value=this.zoom.toFixed(2)+'×';}
+  const name=this.mode[0].toUpperCase()+this.mode.slice(1);
+  this.toggle.title=this.enabled?'Hide oscilloscope':'Show oscilloscope';
+  this.toggle.setAttribute('aria-label',this.toggle.title);
+  this.toggle.setAttribute('aria-expanded',String(this.enabled));
+  this.panel.classList.toggle('is-off',!this.enabled);
+  this.plot.hidden=!this.enabled;
+  this.label.textContent=name;
+  this.plot.setAttribute('aria-label',name+' waveform. Switch to next view');
+ }
  attach(ctx,tap){if(this.tap===tap)return;this.detach();this.tap=tap;this.sampleRate=ctx.sampleRate;this.split=ctx.createChannelSplitter(2);this.analysers=[ctx.createAnalyser(),ctx.createAnalyser()];tap.connect(this.split);for(let i=0;i<2;i++){this.analysers[i].fftSize=2048;this.split.connect(this.analysers[i],i);}}
  detach(){if(this.tap&&this.split)this.tap.disconnect(this.split);this.split?.disconnect();this.analysers?.forEach(a=>a.disconnect());this.tap=null;this.split=null;this.analysers=null;}
  sleep(){this.clearHistory();cancelAnimationFrame(this.frame);this.frame=0;this.detach();if(this.enabled)this.draw(false);}
@@ -75,7 +105,7 @@ export class Oscilloscope {
   }
   const trace=(kind,ch=0,sign=1)=>{g.strokeStyle=this.traceColour||(kind==='stereo'&&ch?'#adff94':'#64ff83');g.lineWidth=1.25;g.shadowColor='#64ff8370';g.shadowBlur=0;g.beginPath();for(let i=0;i<512;i++){const n=start+i*2;let x=i*w/511,y;if(kind==='stereo'){x=14+i*(w-14)/511;y=h*(ch?.75:.25)-clip(this.buffers[ch][n])*h*.23;}else if(kind==='mono')y=h/2-clip(mono(n))*h*.45;else if(kind==='mirror')y=h/2+sign*Math.abs(mono(n)*visualGain)*h*.5;else{x=w/2+left[n]*visualGain*w*.5;y=h/2-this.spreadSamples[i]*visualGain*h*.5;}if(i)g.lineTo(x,y);else g.moveTo(x,y);}g.stroke();g.shadowBlur=0;};
   if(this.mode==='persistence'||this.mode==='waterfall'){g.strokeStyle=this.traceColour||'#64ff83';g.lineWidth=1.15;g.shadowColor='#64ff8370';this.drawHistory(g,w,h,left,right,start,live,visualGain);}
-  else if(this.mode==='stereo'){for(let ch=0;ch<2;ch++){trace('stereo',ch);g.fillStyle='#a1bea8';g.font='8px Helvetica';g.fillText(ch?'R':'L',2,h*(ch?.75:.25)-3);}}
+  else if(this.mode==='stereo'){for(let ch=0;ch<2;ch++){trace('stereo',ch);g.fillStyle='#a1bea8';g.font=this.channelFont||'8px Helvetica';g.fillText(ch?'R':'L',2,h*(ch?.75:.25)-3);}}
   else if(this.mode==='mirror'){trace('mirror',0,-1);trace('mirror',0,1);}else trace(this.mode);
   this.draws++;
  }

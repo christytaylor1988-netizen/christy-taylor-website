@@ -14,7 +14,7 @@ import {noteCloud,cloudSettings,cloudMix,prepareClouds} from './note-cloud.js?v=
 import {DEFAULT_ECHO,echoSettings,echoPitch,echoAttenuation,echoFragment,echoSpacing,echoJitter} from './pitch-echo.js?v=stereo-echo';
 import {spaceReverb} from './space-reverb.js?v=pro-reverb-touch';
 import {DEFAULT_TEXTURE,prepareTextures,textureStage} from './texture-core.js?v=aligned-v15';
-import {PPQ,INSTRUMENTS,maxPolyphony} from './events.js?v=aligned-v15';
+import {PPQ,INSTRUMENTS,maxPolyphony,scaleComposition} from './events.js?v=aligned-v15';
 // Playback-only settings: never written into the composition or exported notes.
 export const DEFAULT_SOUND=Object.freeze({attack:.175,decay:.35,sustain:.35,release:1.25,hall:0,chorus:0,pitch:0});
 export function soundSettings(s={}){
@@ -162,6 +162,7 @@ export function synthNote(ctx,bus,n,instrument,when,duration,normalization=1,set
     // crossfade to an envelope that has already reached zero. Never extend the
     // voice lifetime or retrigger its attack; untouched CRUSH sounds are identical.
     if(cloud&&amount<cloudAmount&&t>=off){
+      t=Math.max(t,points[0][0]); // Release may already have scheduled the next block. Earlier samples are no longer in points.
       const tail=cloud.releaseTail(t),level=held(off,soundSettings(lastShape));
       const bridge=Math.min(t+.025,tail.end),current=valueAt(t),target=level*tail.at(bridge);
       if(bridge>t&&target>valueAt(bridge)){
@@ -235,6 +236,7 @@ export function resumeMobileAudio(ctx){
 function audioReady(promise,message){
   let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),5000);})]).finally(()=>clearTimeout(timer));
 }
+const densePiano=c=>c.instrument===0&&c.notes.length>=1500;
 export class Player{
   constructor(onTick,onEnd){this.onTick=onTick;this.onEnd=onEnd;this.handles=[];this.playing=false;this.volume=.65;this.generation=0;this.pro={...PRO_DEFAULTS};this.sound={...DEFAULT_SOUND};this.eq={...DEFAULT_EQ};this.delay={...DEFAULT_DELAY};this.textures={...DEFAULT_TEXTURE};this.drone={on:false,note:'auto',octave:'low',level:.25,wooze:0};this.speed=1;this.speedMode='time';this.loop=true;this.pitchEcho={...DEFAULT_ECHO};this.echoQueue=[];this.echoHandles=[];this.filter={...FILTER_DEFAULTS};this.velocityAmount=0;this.velocitySeed=9127;this.evolve=0;this.evolveSeed=5107;this.lastEvolution=-Infinity;}
   async recordingInput(){
@@ -263,15 +265,23 @@ export class Player{
     prepareClouds(this.ctx);prepareVoiceWaves(this.ctx);
     this.bus??=outputBus(this.ctx,this.volume,this.sound.hall,this.sound.chorus,this.eq,this.delay,this.textures,(m,e)=>this.onAudioStatus?.(m,e),this.recordTap,this.pro);
     this.ctx.onstatechange=()=>{if(!this.playing||this.ctx.state==='running')return;this.stop();this.onAudioStatus?.('Audio interrupted. Press PLAY to resume.',true);};
-    this.bus.setEchoLevels(this.pitchEcho.dry,this.pitchEcho.level);this.bus.filter.set(this.filter);this.bus.echoOnly.set(this.pitchEcho.reverse,this.pitchEcho.reverseTime);this.c=c;this.harmonyTimeline=new HarmonyTimeline(c.notes,n=>harmonyPitch(n,this.harmonyMode,this.harmonyAmount??0));this.startTick=startTick;this.origin=this.ctx.currentTime+.035;this.evolveOrigin=this.ctx.currentTime;this.lastEvolution=-Infinity;this.normalize();this.index=0;this.cycle=0;this.endAt=this.loop?Infinity:c.end;this.playing=true;
+    this.bus.setEchoLevels(this.pitchEcho.dry,this.pitchEcho.level);this.bus.filter.set(this.filter);this.bus.echoOnly.set(this.pitchEcho.reverse,this.pitchEcho.reverseTime);this.c=c;this.harmonyTimeline=new HarmonyTimeline(c.notes,n=>harmonyPitch(n,this.harmonyMode,this.harmonyAmount??0));this.startTick=startTick;
+    // Finish the overlap calculation before starting the countdown to
+    // the first note. A large initial chord also needs time to queue.
+    this.normalize();
+    this.evolveOrigin=this.ctx.currentTime;
+    this.origin=this.evolveOrigin+(densePiano(c) ? .07 : .035);
+    this.lastEvolution=-Infinity;this.index=0;this.cycle=0;this.endAt=this.loop?Infinity:c.end;this.playing=true;
     while(this.index<c.notes.length&&c.notes[this.index].start<startTick)this.index++;
     for(const n of c.notes)if(n.start<startTick&&n.start+n.duration>startTick)this.schedule({...n,start:startTick,duration:n.start+n.duration-startTick});
     this.lastPump=0;this.updateDrone();this.pump();this.timer=setInterval(()=>{try{this.pump();}catch(e){this.stop();this.onAudioStatus?.('Audio stopped: '+e.message+'. Press PLAY to retry.',true);}},25);this.animate();
   }
-  normalize(){
-    if(!this.c)return;const notes=this.c.notes.map(n=>({...n,duration:n.duration+this.sound.release*this.c.tempo*this.speed*PPQ/60}));
-    let count=maxPolyphony(notes);
-    if(this.loop){let base=0;const edges=[],length=this.c.end;for(const n of notes){base+=Math.floor(n.duration/length);const rem=n.duration%length,end=n.start+rem;if(rem===0)continue;if(end>length){base++;edges.push([end-length,-1],[n.start,1]);}else edges.push([n.start,1],[end,-1]);}edges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);count=base;for(const [,change]of edges){base+=change;count=Math.max(count,base);}}
+  normalize(c=this.c,speed=this.speed){
+    if(!c)return;
+    const tail=this.sound.release*c.tempo*speed*PPQ/60;
+    const notes=c.notes.map(n=>({start:n.start,duration:n.duration+tail}));
+    let count=this.loop?0:maxPolyphony(notes);
+    if(this.loop){let base=0;const edges=[],length=c.end;for(const n of notes){base+=Math.floor(n.duration/length);const rem=n.duration%length,end=n.start+rem;if(rem===0)continue;if(end>length){base++;edges.push([end-length,-1],[n.start,1]);}else edges.push([n.start,1],[end,-1]);}edges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);count=base;for(const [,change]of edges){base+=change;count=Math.max(count,base);}}
     this.normalization=1/Math.sqrt(Math.max(4,count));
   }
   schedule(n){
@@ -283,19 +293,163 @@ export class Player{
     const seconds=60/(this.c.tempo*this.speed*PPQ),when=this.origin+(n.start-this.startTick)*seconds;if(when+n.duration*seconds<this.ctx.currentTime)return;
     const start=Math.max(this.ctx.currentTime,when),h=synthNote(this.ctx,this.bus.mix,n,this.c.instrument,Math.max(this.ctx.currentTime,when+this.textures.drift*.025*Math.sin(n.start*.017)),n.duration*seconds,this.normalization,this.sound,this.textures,this.bus.routes);
     const original=synthNote(this.ctx,this.bus.cleanInput,n,this.c.instrument,start,n.duration*seconds,this.normalization,this.sound);
+    // Record the actual source gate, including the render guard on late attacks.
+    // A one-column note can start AND finish between two display refreshes.
+    const gate=original.visualNote(start+n.duration*seconds*.5);
+    h.attackTime=gate?.start??start;
+    h.gateSeconds=n.duration*seconds;
+    h.noteOff=h.attackTime+h.gateSeconds;
     h.original=original;const cancel=h.cancel;h.cancel=t=>{cancel(t);original.cancel(t);};
     original.setPitch(this.playbackPitch(),start);h.note=n;h.harmony=harmonyPitch(n,this.harmonyMode,this.harmonyAmount??0)-n.pitch;h.startTick=n.start;h.drift=this.textures.drift*1.5*Math.sin(n.start*.003+this.ctx.currentTime*.19);h.setPitch(this.playbackPitch()+h.harmony+h.drift,start);this.handles.push(h);
     if(this.pitchEcho.level>0&&this.pitchEcho.notes>0)this.queueEcho({note:{...n,pitch:n.pitch+h.harmony},when:start+echoSpacing(this.pitchEcho,this.c.tempo,this.speed),duration:n.duration*seconds,instrument:this.c.instrument,repeat:1,normalization:this.normalization,sourceTick:n.start});
   }
   pump(){
-    if(!this.playing)return;this.updateEvolution();this.bus.filter.tick();if(this.lastPump&&this.ctx.currentTime-this.lastPump>.15){const tick=this.tick();this.cycle=Math.floor(tick/this.c.end);this.index=this.c.notes.findIndex(n=>n.start>=tick%this.c.end);if(this.index<0)this.index=this.c.notes.length;}this.lastPump=this.ctx.currentTime;const ahead=this.tick()+this.c.tempo*this.speed*PPQ/60*.12;
+    if(!this.playing)return;
+    this.updateEvolution();this.bus.filter.tick();
+    // A dense roll redraw can delay WebKit's timer by over 300 ms.
+    // Prequeue that work on the audio clock. Timing edits still cancel and
+    // replace only future attacks. Keep the shorter queue for small rolls.
+    const aheadSeconds=densePiano(this.c) ? .36 : .12;
+    const nowTick=this.tick();
+    if(this.lastPump&&this.ctx.currentTime-this.lastPump>(this.lastLookahead??.12)+.03){
+      this.cycle=Math.floor(nowTick/this.c.end);
+      this.index=this.c.notes.findIndex(n=>n.start>=nowTick%this.c.end);
+      if(this.index<0)this.index=this.c.notes.length;
+    }
+    this.lastLookahead=aheadSeconds;
+    this.lastPump=this.ctx.currentTime;
+    const ahead=nowTick+this.c.tempo*this.speed*PPQ/60*aheadSeconds;
     while(this.c.notes.length){
       if(this.index>=this.c.notes.length){const boundary=(this.cycle+1)*this.c.end;if(boundary>=ahead||boundary>=this.endAt)break;this.index=0;this.cycle++;if(this.pendingComposition&&this.loop)this.adoptPending(boundary);if(!this.c.notes.length)break;}
       const n=this.c.notes[this.index],start=n.start+this.cycle*this.c.end;
       if(start>=ahead||start>=this.endAt)break;
       this.schedule({...n,start});this.index++;
     }
-    this.handles=this.handles.filter(h=>Math.max(h.end,h.original?.end||0)>this.ctx.currentTime);this.pumpEcho();
+    const now=this.ctx.currentTime;
+    this.handles=this.handles.filter(h=>Math.max(h.end,h.original?.end||0)>now);
+    this.balanceTails(now);
+    this.pumpEcho();
+  }
+  // Dense text + long releases can leave thousands of oscillators running
+  // (two layers per key). Only retire quiet tails. Never steal an attack,
+  // a held key or a queued note. Both layers use the same 25 ms fade.
+  balanceTails(now){
+    const budget=256;
+    if(this.handles.length<=budget||this.c.instrument!==0)return;
+    const {attack,release}=this.sound;
+    const tails=[];
+    for(const h of this.handles){
+      const age=now-h.noteOff;
+      if(!(age>.1))continue;
+      const u=Math.min(1,age/release);
+      const envelope=u<.65?1-.92*u/.65:.08*(1-u)/.35;
+      const level=envelope*h.note.velocity*Math.min(1,h.gateSeconds/attack);
+      tails.push({h,level});
+    }
+    const count=Math.min(tails.length,this.handles.length-budget);
+    if(!count)return;
+    tails.sort((a,b)=>a.level-b.level);
+    // Keep WebKit's cancel-and-hold away from the render quantum already
+    // in flight. The fade starts at one common future sample on both buses.
+    const fadeAt=now+384/this.ctx.sampleRate;
+    const retiring=new Set();
+    for(let i=0;i<count;i++){
+      const h=tails[i].h;
+      retiring.add(h);h.cancel(fadeAt);
+    }
+    this.handles=this.handles.filter(h=>!retiring.has(h));
+  }
+  // Change the tick grid at the current column. Keep the bus, clock, held
+  // voices and releases. Only unsounded lookahead needs new start times.
+  changeScale(next){
+    if(!this.playing||this.c.unit===next.unit)return;
+    const previous=this.c,ratio=next.unit/previous.unit;
+    if(this.pendingComposition)this.pendingComposition=scaleComposition(this.pendingComposition,next.scale);
+    if(this.pendingVisual){
+      next=scaleComposition(previous,next.scale);
+      this.pendingVisual={c:next,boundary:this.pendingVisual.boundary*ratio};
+    }
+    this.retimeQueue(next,this.speed,this.speedMode);
+  }
+  // Compute the dense overlap sweep before sampling the clock. Hold attacks
+  // already committed to the next render quanta, then hand both timing
+  // controls to the same queue at the same musical column.
+  retimeQueue(next,speed,mode){
+    const previous=this.c,ratio=next.unit/previous.unit;
+    this.normalize(next,speed);
+    if(ratio!==1&&this.harmonyTimeline)
+      this.harmonyTimeline.ticks=this.harmonyTimeline.ticks.map(t=>Math.round(t*ratio));
+    const now=this.ctx.currentTime;
+    // Cancelling and remapping a full piano queue can take more than
+    // two render blocks in WebKit. Leave attacks already within the next
+    // six blocks alone on dense runs. Only the later gates need requeuing.
+    const guard=this.handles.length>=128?768:256;
+    const boundary=now+(this.ctx.sampleRate?guard/this.ctx.sampleRate:0);
+    const preRoll=boundary<this.origin;
+    const tick=this.tick(boundary);
+    this.handles=this.handles.filter(h=>{
+      if(preRoll||h.startTick>tick){h.cancel(now);return false;}
+      if(ratio!==1){
+        h.startTick=Math.round(h.startTick*ratio);
+        h.note={...h.note,start:h.startTick,duration:Math.round(h.note.duration*ratio)};
+      }
+      return true;
+    });
+    this.echoQueue=this.echoQueue.filter(e=>!preRoll&&e.sourceTick<=tick);
+    if(ratio!==1)for(const e of this.echoQueue)e.sourceTick=Math.round(e.sourceTick*ratio);
+    this.c=next;this.speed=speed;this.speedMode=mode;
+    this.startTick=tick*ratio;this.origin=Math.max(boundary,this.origin);
+    this.cycle=Math.floor(tick/previous.end);
+    this.endAt=this.loop?Infinity:Math.round(this.endAt*ratio);
+    const pos=tick%previous.end;
+    // Lower bound at startup, upper bound once the gate is committed.
+    let lo=0,hi=previous.notes.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>>1,at=previous.notes[mid].start;
+      if(at<pos||(!preRoll&&at===pos))lo=mid+1;
+      else hi=mid;
+    }
+    this.index=lo;
+    this.lastPump=now;
+    this.pump();
+  }
+  // A roll edit may change the loop length. Rebase once at the audible
+  // position rather than seeking, restarting the transport or replaying
+  // the lookahead queue from the previous loop.
+  editRoll(next){
+    if(!this.playing)return;
+    const now=this.ctx.currentTime,oldTick=this.tick(),pos=!this.loop&&oldTick>=this.endAt?this.c.end:oldTick%this.c.end;
+    const origin=Math.max(now,this.origin),offset=oldTick-pos;
+    const byStart=new Map(next.notes.map(n=>[n.start+':'+n.pitch,n]));
+    this.pendingComposition=null;this.pendingVisual=null;
+    this.handles=this.handles.filter(h=>{
+      const start=h.startTick-offset;
+      const n=byStart.get(start+':'+h.note.pitch);
+      if(h.startTick>oldTick||now<this.origin||(!n&&start>=0)||
+         (n&&n.duration!==h.note.duration&&start+h.note.duration>pos)){
+        h.cancel(now);return false;
+      }
+      h.startTick=start;
+      h.note={...h.note,start,id:n?.id};
+      return true;
+    });
+    this.echoQueue=this.echoQueue.filter(e=>e.sourceTick<=oldTick);
+    for(const e of this.echoQueue)e.sourceTick-=offset;
+    this.c=next;
+    this.startTick=pos<next.end?pos:this.loop?pos%next.end:next.end;
+    this.origin=origin;this.cycle=0;this.endAt=this.loop?Infinity:next.end;
+    this.lastPump=now;
+    this.index=next.notes.findIndex(n=>n.start>=this.startTick);
+    if(this.index<0)this.index=next.notes.length;
+    this.normalize();
+    this.harmonyTimeline=new HarmonyTimeline(next.notes,n=>harmonyPitch(n,this.harmonyMode,this.harmonyAmount??0));
+    // A note already sounding at the edit boundary must not attack twice.
+    while(this.index<next.notes.length&&next.notes[this.index].start===this.startTick){
+      const n=next.notes[this.index++];
+      if(!this.handles.some(h=>h.note.id===n.id))this.schedule(n);
+    }
+    this.updateDrone();
+    this.pump();
   }
   adoptPending(boundary=null){
     if(this.pendingComposition){this.c=this.pendingComposition;this.pendingComposition=null;this.normalize();this.harmonyTimeline=new HarmonyTimeline(this.c.notes,n=>harmonyPitch(n,this.harmonyMode,this.harmonyAmount??0));this.pendingVisual={c:this.c,boundary:boundary??0};}
@@ -309,7 +463,7 @@ export class Player{
     this.pump();
   }
   position(){const t=this.tick();return this.loop||t<this.endAt? t%this.c.end:this.c.end;}
-  tick(){return this.startTick+Math.max(0,this.ctx.currentTime-this.origin)*this.c.tempo*this.speed*PPQ/60;}
+  tick(at=this.ctx.currentTime){return this.startTick+Math.max(0,at-this.origin)*this.c.tempo*this.speed*PPQ/60;}
   animate(){if(!this.playing)return;this.flushComposition();const t=this.tick();this.onTick(this.position());if(t>=this.endAt){clearInterval(this.timer);this.adoptPending();this.playing=false;this.stopDrone();this.echoTimer=setInterval(()=>{try{this.pumpEcho();if(!this.echoQueue.length){clearInterval(this.echoTimer);}}catch(e){clearInterval(this.echoTimer);this.clearEcho();this.onAudioStatus?.('Echo stopped: '+e.message,true);}},25);this.onEnd();return;}this.frame=requestAnimationFrame(()=>this.animate());}
   finishFade(){
     const fading=this.fading;
@@ -352,12 +506,30 @@ export class Player{
   }
   displayPitch(){this.pitchDisplay??=new DisplayPitch();return this.pitchDisplay.set(this.playbackPitch(),this.ctx?.currentTime||0,!this.playing);}
   soundingNotes(){return !this.playing||!this.ctx?[]:originalNotes(this.handles,this.ctx.currentTime,this.displayPitch());}
+  displayNotes(){
+    if(!this.playing||!this.ctx)return [];
+    const time=this.ctx.currentTime,offset=this.displayPitch();
+    const notes=originalNotes(this.handles,time,offset);
+    // Give a sub-frame note one brief exposure in its own colour. Do not
+    // extend its audio gate or leave a second trail behind the playhead.
+    for(const h of this.handles){
+      if(time>=h.noteOff&&time-h.attackTime<.055)
+        notes.push({pitch:h.note.pitch+offset,start:h.attackTime,noteId:h.note.id});
+    }
+    return notes;
+  }
   playbackPitch(){return this.sound.pitch+(this.speedMode==='pitch'?12*Math.log2(this.speed):0);}
   setSpeed(value,mode=this.speedMode){
     const speed=Number.isFinite(value)?Math.max(.125,Math.min(4,value)):1;if(speed===this.speed&&mode===this.speedMode)return;
-    if(this.playing){const t=this.tick(),now=this.ctx.currentTime;for(const h of this.handles)if(h.startTick>t)h.cancel(now);this.echoQueue=this.echoQueue.filter(e=>e.sourceTick<=t);this.handles=this.handles.filter(h=>h.startTick<=t);this.startTick=t;this.origin=now;this.cycle=Math.floor(t/this.c.end);this.index=this.c.notes.findIndex(n=>n.start>=t%this.c.end);if(this.index<0)this.index=this.c.notes.length;}
-    this.speed=speed;this.speedMode=mode==='pitch'?'pitch':'time';this.normalize();
-    if(this.ctx)for(const h of this.handles){h.setPitch(this.playbackPitch()+(h.harmony||0)+(h.drift||0));h.original?.setPitch(this.playbackPitch());}if(this.playing)this.pump();
+    const oldPitch=this.playbackPitch();
+    mode=mode==='pitch'?'pitch':'time';
+    if(this.playing)this.retimeQueue(this.c,speed,mode);
+    else{this.speed=speed;this.speedMode=mode;this.normalize();}
+    const pitch=this.playbackPitch();
+    if(this.ctx&&oldPitch!==pitch)for(const h of this.handles){
+      h.setPitch(pitch+(h.harmony||0)+(h.drift||0));
+      h.original?.setPitch(pitch);
+    }
   }
   setHarmony(mode,amount){this.harmonyMode=mode;if(this.c)this.harmonyTimeline=new HarmonyTimeline(this.c.notes,n=>harmonyPitch(n,mode,amount));this.updateDrone();this.harmonyAmount=Math.max(0,Math.min(1,amount));if(this.ctx)for(const h of this.handles){h.harmony=harmonyPitch(h.note,mode,this.harmonyAmount)-h.note.pitch;h.setPitch(this.playbackPitch()+h.harmony+(h.drift||0));}}
   setTextures(settings){const before=cloudSettings(this.textures);this.textures={...DEFAULT_TEXTURE,...settings};this.bus?.setTextures(this.textures);const after=cloudSettings(this.textures);if(Object.keys(after).some(k=>after[k]!==before[k]))for(const h of this.handles)h.setCloud(this.textures);}
@@ -394,11 +566,18 @@ export class Player{
   setEQ(settings){this.eq=eqSettings(settings);this.bus?.setEQ(this.eq);}
   dispose(){this.stop();this.bus?.dispose();this.bus=null;return this.ctx?.close();}
   setVolume(v){this.volume=v;if(this.bus)this.bus.out.gain.setTargetAtTime(v*.9,this.ctx.currentTime,.02);}
-  setSound(s){const previous=this.sound;this.sound=soundSettings(s);if(previous.pitch!==this.sound.pitch)this.updateDrone();if(previous.hall!==this.sound.hall)this.bus?.setHall(this.sound.hall);if(previous.chorus!==this.sound.chorus)this.bus?.setChorus(this.sound.chorus);if(previous.pitch!==this.sound.pitch&&this.ctx){const t=this.ctx.currentTime;for(const h of this.handles){h.setPitch(this.playbackPitch()+(h.harmony||0)+(h.drift||0),t);h.original?.setPitch(this.playbackPitch(),t);}for(const h of this.echoHandles)h.setPitch(this.sound.pitch+this.pitchEcho.wooze*.3*Math.sin((t-h.echoWhen)*2.1),t);}if(['attack','decay','sustain','release'].some(k=>previous[k]!==this.sound[k])){if(previous.release!==this.sound.release)this.normalize();if(this.ctx){
+  setSound(s,fromColour=false){const previous=this.sound;this.sound=soundSettings(s);if(previous.pitch!==this.sound.pitch)this.updateDrone();if(previous.hall!==this.sound.hall)this.bus?.setHall(this.sound.hall);if(previous.chorus!==this.sound.chorus)this.bus?.setChorus(this.sound.chorus);if(previous.pitch!==this.sound.pitch&&this.ctx){const t=this.ctx.currentTime;for(const h of this.handles){h.setPitch(this.playbackPitch()+(h.harmony||0)+(h.drift||0),t);h.original?.setPitch(this.playbackPitch(),t);}for(const h of this.echoHandles)h.setPitch(this.sound.pitch+this.pitchEcho.wooze*.3*Math.sin((t-h.echoWhen)*2.1),t);}if(['attack','decay','sustain','release'].some(k=>previous[k]!==this.sound[k])){if(previous.release!==this.sound.release)this.normalize();if(this.ctx){
       // Edit both layers at one future sample boundary. Never backdate an
       // envelope replacement into a block Safari has already rendered.
       const at=this.ctx.currentTime+384/this.ctx.sampleRate;
-      for(const h of this.handles){h.update(this.sound,at);h.original?.update(this.sound,at);}
+      // A continuous hue sweep updates every new attack, but must not
+      // re-cut the release of dozens of already fading notes at frame rate.
+      // Direct envelope edits still act on the complete set of voices.
+      const tick=fromColour&&this.playing?this.tick():0;
+      for(const h of this.handles){
+        if(fromColour&&h.note&&h.startTick+h.note.duration<=tick)continue;
+        h.update(this.sound,at);h.original?.update(this.sound,at);
+      }
     }}}
   async retime(c){const tick=this.playing?this.position():0;if(this.pendingComposition||this.pendingVisual){this.adoptPending();c={...this.c,tempo:c.tempo,instrument:c.instrument};this.onComposition?.(c);}if(this.playing)await this.play(c,Math.min(tick,c.end));}
 }

@@ -6,7 +6,7 @@ const allowed=new Set(self.MIDIUM_OFFLINE.files.map(path=>new URL(path,BASE).hre
 // loader. Keep all scripts, styles and licences mandatory for an update.
 async function cacheAsset(cache,path){
  const url=new URL(path,BASE);
- const font=/^fonts\/[^/]+\.(ttf|otf)$/i.test(path);
+ const font=/^fonts\/[^/]+\.(ttf|otf|woff2)$/i.test(path);
  const controller=font?new AbortController():null;
  const timer=font?setTimeout(()=>controller.abort(),6000):null;
  try{

@@ -15,7 +15,6 @@ export function organizeInterface(){
  const typography=document.querySelector('.type-panel'),details=document.createElement('details'),title=document.createElement('summary');details.className='type-panel v03-collapse';title.textContent='Typography';typography.before(details);typography.querySelector('h2')?.remove();details.append(title,...typography.childNodes);typography.remove();
  const option=$('about');option.textContent='OPTIONS';document.querySelector('header').append(option);$('help').querySelector('h2').textContent='Options';
  performance.append(document.querySelector('.readout'));
- const help=document.createElement('p');help.textContent='Drag dials up or down. Move sideways for finer control. Double-tap to reset.';help.className='dial-help';$('help').append(help);
  for(const id of ['scale'])$(id).dataset.controlStyle='slider';
  // Master aliases remain for existing presets; they are no longer duplicate visible controls.
  for(const id of ['pitch']){const input=$(id);if(input)input.closest('label').hidden=true;}

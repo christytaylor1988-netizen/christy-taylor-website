@@ -11,7 +11,7 @@ body.wide{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
 #desk button[aria-pressed=true],#desk #play,#desk #midi,#desk #confirmSave{background:var(--accent);color:var(--accent-ink)}
 #desk header{display:flex;gap:16px;align-items:center;margin:0;padding:8px 0}
 #desk h1{font:900 clamp(39px,5.5vh,50px)/.98 "Helvetica Neue",Helvetica,sans-serif;letter-spacing:-.055em}
-#desk .logo-swatches,#desk .logo-credit span{display:none}
+#desk .logo-swatches{display:none}
 #desk header .logo-credit{flex:1;font-size:1em;padding:0;border:0;margin:0}
 #desk .logo-credit strong{font:700 1.15em Helvetica,sans-serif}
 #desk header #about{margin:0;min-width:94px;font-size:.9em;min-height:var(--button);background:var(--cream)}
@@ -24,32 +24,16 @@ body.wide{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
 #desk #entry label :is(.control-name,output){font:inherit;font-weight:650;position:static}
 #desk #entry label output{min-width:3em;text-align:right}
 #desk #entry small{display:none}
-#desk #typeDesk{margin-bottom:10px;padding:10px 16px;border:var(--rule);border-radius:0}
-#desk #typeDesk:not([hidden]){display:grid;grid-template-columns:1fr 1.3fr 1.12fr;gap:8px 20px;align-items:end}
-#typeDesk .mapping-controls label:last-child,#typeDesk .rotary{display:none!important}
-#typeDesk .type-grid,#typeDesk .mapping-controls{margin:0;display:flex;gap:10px}
-#typeDesk label{flex:1;font-size:14px;font-weight:600}
-#typeDesk :is(input,select){width:100%;height:34px;margin:3px 0 0}
-#typeDesk .style-row{margin:0;align-items:end;grid-template-columns:repeat(3,40px) 1fr}
-#typeDesk .style-row button{height:34px}
-#desk #typeDesk label[for=scale]{grid-column:1/3;display:flex!important;min-height:30px;align-items:center;gap:15px;white-space:nowrap;padding:0}
-#desk #typeDesk .scale-presets{margin:0;align-items:center;font-size:12px}
-#desk #typeDesk .scale-presets button{padding:3px 6px}
-#desk #typeDesk .type-grid,#desk #typeDesk .style-row,#desk #typeDesk .mapping-controls{align-items:end;padding:0}
-#desk #typeDesk :is(.type-grid,.style-row,.mapping-controls) label:not([hidden]){display:flex;flex-direction:column;justify-content:end;gap:4px;margin:0;padding:0;line-height:1.15}
-#desk #typeDesk .type-grid label[hidden]{display:none}
-#desk #typeDesk :is(.type-grid,.style-row,.mapping-controls) :is(select,input){margin:0;height:36px}
-#desk #typeDesk .style-row button{height:36px}
 #desk .scope-title{display:flex;align-items:center;gap:6px;padding:0;font-size:13px}
-#desk .scope-title strong{font-size:11px}
+
 #desk .scope-title :is(button,select){width:auto;height:var(--button);min-height:var(--button);font-size:13px;padding:2px 7px}
 #desk #fit{flex-direction:row;gap:5px}
 #desk #fit svg{width:16px}
-#desk #scopeToggle[aria-pressed=true]{background:var(--ink);color:var(--cream)}
+#desk #scopeToggle[aria-expanded=true]{background:var(--ink);color:var(--cream)}
 #desk .oscilloscope,#desk #pianoView,#desk #textView,#desk #sheetView{border:var(--rule);margin:0;padding:0;border-radius:0}
 #desk .oscilloscope.is-off{border:0}
 #desk .oscilloscope:not(.is-off) .scope-plot,#desk #scopeCanvas{height:clamp(36px,5.69vh,56px)}
-#desk #rollViewport{height:clamp(92px,14.52vh,138px)}
+#desk #rollViewport{height:var(--edit-height,clamp(92px,14.52vh,138px))}
 #desk .sheet-scroll{height:45vh}
 #desk .performance{position:relative;top:auto;margin:var(--gap) 0 0;padding:0;background:transparent;z-index:5}
 #desk .transport{display:grid;grid-template-columns:1.14fr .92fr 1fr 1fr 2.15fr 2.55fr;gap:9px;align-items:center}
@@ -63,7 +47,21 @@ body.wide{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
 #desk #colourButton svg{display:none}
 #desk #colourButton:after{content:"";height:5px;background:linear-gradient(90deg,#193573,#008ccc,#14af88,#98c825,#f5d22b,#f38234,#bc2967);border:0;border-radius:0}
 #desk #colourButton[aria-expanded=true]{outline:2px solid var(--accent)}
-#desk .readout{display:flex;align-items:center;justify-content:space-between;margin:4px 0 0;font-size:.78em;min-height:14px}
+#desk .readout{margin:0;padding:0;min-height:0;font-size:11px}
+#desk .readout:has(#status:empty){display:none}
+#desk #status:not(:empty){display:block;margin-top:4px}
+#desk .playback-time{justify-self:end;align-self:center;white-space:nowrap;font:500 11px/1.2 Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+#desk #recordNotice{
+ position:absolute;z-index:10;box-sizing:border-box;width:min(230px,100%);padding:10px 12px;
+ border:var(--rule);border-radius:6px;background:var(--cream);color:var(--ink);
+ text-transform:none;font:500 13px/1.4 Helvetica,Arial,sans-serif;text-align:left;
+ box-shadow:0 3px 14px #0002
+}
+#desk #recordNotice:after{
+ content:"";position:absolute;left:var(--tip);bottom:-5px;width:8px;height:8px;
+ background:inherit;border-right:var(--rule);border-bottom:var(--rule);transform:translateX(-50%) rotate(45deg)
+}
+#desk #recordNotice.below:after{bottom:auto;top:-5px;transform:translateX(-50%) rotate(225deg)}
 #desk #sounds{display:flex;align-items:center;gap:10px;padding:var(--gap) 5px;flex-wrap:wrap}
 #desk #sounds h2{font-size:1.02em;text-transform:none;white-space:nowrap;letter-spacing:-.025em;color:var(--ink);background:none;padding:0;margin:0}
 #desk #sounds #mine{border-left:var(--rule);padding:6px 0 6px 19px;margin-left:9px}
@@ -138,7 +136,7 @@ body.wide{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;
 @media(max-height:735px){
  body.wide{padding-block:6px}
  #desk{--gap:6px;--button:32px}
- #desk #rollViewport{height:92px}
+ #desk #rollViewport{height:var(--edit-height,92px)}
  #desk #rack .tabs button{height:66px}
  #desk #sliders{row-gap:6px;margin-top:11px}
  #desk #banks>section{padding-block:6px}
@@ -151,11 +149,11 @@ body.wide[data-theme=sage]{
  --accent:#1b1a18;--accent-ink:#faf9f6;--slider:#000;background:#faf9f6;color:var(--ink)
 }
 body.wide[data-theme=sage] main{border-color:#393939;border-radius:4px}
-#desk header .logo-credit{border-left:var(--rule);padding:1px 0 1px 10px;gap:2px;text-transform:uppercase}
-#desk .logo-credit :is(strong,span:last-child){display:block;font:normal 11px/1.1 "Fake Receipt",monospace;letter-spacing:.035em}
-#desk .logo-credit strong{order:2;font-size:10px}
+#desk header .logo-credit{display:flex;flex-direction:column;align-items:flex-start;text-align:left;white-space:nowrap;border-left:var(--rule);padding:1px 0 1px 10px;gap:2px;text-transform:uppercase}
+#desk .logo-credit :is(strong,span){display:block;font:normal 11px/1.1 "Fake Receipt",monospace;letter-spacing:.035em}
+#desk .logo-credit strong{font-size:10px}
 #desk h1{letter-spacing:-.04em}
-#desk .scope-title strong{margin-right:12px}
+
 #desk #entry,#desk #sounds{margin-inline:0;padding-inline:0}
 #desk #entry #sizeQuick{width:21%}
 #desk #entry #sizeQuick output{min-width:1.5em}
@@ -179,13 +177,12 @@ body.wide input[type=range]::-webkit-slider-thumb{background:#000!important;bord
 body.wide input[type=range]::-moz-range-thumb{background:#000!important;border:none!important;box-shadow:none!important}
 #desk input[type=range]{--bar:var(--ink)}
 @media(max-width:1100px){
- #desk .scope-title strong{display:none}
  #desk header{gap:9px}
  #desk #sliders{font-size:.92em}
 }
 html:has(body.wide[data-theme=sage]){background:#faf9f6}
 #desk #rack .tabs span{text-wrap:balance;padding-inline:0}
-#desk #sounds{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
+#desk #sounds{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px}
 #desk #sounds #mine{padding:0;margin:0;border:none;justify-self:start}
 #desk #userRow{grid-column:1/-1;display:flex;gap:10px;align-items:center;min-width:0}
 #desk #sounds :is(#presetTiles,#myTabs){display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
@@ -214,14 +211,14 @@ body.wide.night main{border-color:var(--line)}
 body.wide.night #desk #nightMode{color:#fff147}
 body.wide.night #desk :is(#sounds,#typeDesk) button[aria-pressed=true]{background:#494d55;color:white;border-color:#aaaeb3}
 
-body.wide.night #desk #scopeToggle[aria-pressed=true]{background:#101113;color:white}
+body.wide.night #desk #scopeToggle[aria-expanded=true]{background:#101113;color:white}
 body.wide.night #desk :is(.readout,#master summary,label.slider output,#holdHint){color:#d5d7dc}
 body.wide.night #desk #stutter[aria-pressed=true] #holdHint{color:#151517}
 body.wide.night input[type=range]::-webkit-slider-thumb{background:#f7f7f7!important}
 body.wide.night input[type=range]::-moz-range-thumb{background:#f7f7f7!important}
 body.wide.night :is(#help,#typeDesk,#textView,#sheetView,#colourPicker,dialog){background:var(--background);color:var(--ink)}
 
-@media(max-width:1190px){#desk .scope-title strong{display:none}#desk header{gap:9px}#desk header #nightMode{margin-right:0}}
+@media(max-width:1190px){#desk header{gap:9px}#desk header #nightMode{margin-right:0}}
 
 #desk #themeTools{position:relative;display:flex;gap:8px;align-items:center;flex:none}
 #desk #themeTools :is(#nightMode,#themeColour){width:var(--button);height:var(--button);min-width:var(--button);padding:5px;border:var(--rule);border-radius:50%;margin:0}
@@ -261,7 +258,7 @@ body.wide.tinted #desk #stutter[aria-pressed=true]{background:var(--accent);colo
 body.wide.tinted #desk #nightMode{color:var(--ink)}
 body.wide.tinted.night #desk :is(.readout,#master summary,label.slider output,#holdHint){color:var(--ink)}
 body.wide.tinted.night #desk #stutter[aria-pressed=true] #holdHint{color:#141419}
-@media(max-width:1260px){#desk header{gap:9px}#desk .scope-title strong{display:none}#desk header .logo-credit{white-space:nowrap}}
+@media(max-width:1260px){#desk header{gap:9px}#desk header .logo-credit{white-space:nowrap}}
 @media(max-width:1050px){#desk .scope-title :is(button,select){padding-inline:4px}#desk header #about{min-width:0}#desk h1{font-size:34px}}
 
 #desk #sheetView{background:var(--background);color:var(--ink)}
@@ -298,7 +295,7 @@ body.wide #desk #rack .tabs button[aria-pressed=true]{
 }
 body.wide #desk #rack .tabs button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--ink)}
 body.wide #desk :is(#play,#midi,#rack .tabs button):focus-visible{outline-color:var(--ink)}
-@media(max-width:1390px){#desk .scope-title strong{display:none}#desk header{gap:9px}}
+@media(max-width:1390px){#desk header{gap:9px}}
 @media(max-width:1150px){
  #desk .scope-title :is(button,select){padding-inline:4px}
  #desk #rack .tabs{grid-template-columns:.9fr .9fr 1.08fr 1fr .9fr 1.12fr 1fr 1.12fr}
@@ -349,4 +346,263 @@ body.wide :is(#desk,#help,#colourPicker,dialog) :where(*):not(h1,h1 *, .logo-cre
  #desk #stutter{min-width:150px}
  #desk #sounds #presetTiles button{padding-inline:5px;gap:4px}
  #desk .transport button{font-size:.9em}
+}
+
+/* The same native controls, with a common readout line and hit area. */
+#desk #entry #quick{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2.18fr);align-items:center;
+ width:48%;min-width:0
+}
+#desk #entry #quick label{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;
+ grid-template-rows:auto auto;align-items:center;gap:0 3px;width:100%;
+ grid-row:auto;min-width:0;line-height:1.1;letter-spacing:-.01em
+}
+#desk #quick label>span:first-child{grid-area:1/1;white-space:nowrap;position:static;font:inherit;font-weight:650}
+#desk #entry #quick label output{grid-area:1/2;min-width:0;letter-spacing:-.02em}
+#desk #entry #quick :is(.range-control,#sizeRange){grid-area:2/1/3/-1;width:100%;min-width:0}
+#desk #entry #quick input[type=range]::-webkit-slider-thumb{border-radius:0}
+#desk #entry #quick input[type=range]::-moz-range-thumb{border-radius:0}
+@media (min-width:980px){
+ #desk #entry #quick label{font-size:.93em}
+ #desk #entry #quick input[type=range]{--range-inset:8px}
+}
+
+#desk :is(#pencil,#eraser),#desk #pencilTools button{display:inline-flex;align-items:center;justify-content:center;gap:.4em}
+#desk :is(#pencil,#eraser){padding:0;width:var(--button);height:var(--button);flex:none}
+#desk :is(#pencil,#eraser) svg{width:56%;height:56%}
+#desk #pencilTools{display:flex;align-items:center;gap:6px;margin-bottom:var(--gap)}
+#desk .nibs{display:flex;align-items:center;gap:4px;margin-right:auto}
+#desk .nibs i{background:currentColor;display:inline-block;width:1.2em;height:1px;border-radius:4px}
+#desk [data-rows="3"] i{height:3px}
+#desk [data-rows="5"] i{height:5px}
+#desk #undoInk svg{height:1.25em;width:1.25em}
+#desk #pencilTools button{min-height:26px;padding:3px 10px;border-radius:4px}
+#desk :is(#pencil,#eraser,#pencilTools button)[aria-pressed=true]{color:var(--highlight-ink);background:var(--highlight);border-color:var(--ink)}
+#desk #rollViewport.drawing,#desk .drawing #roll{cursor:crosshair;touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#desk #rollViewport.drawing{height:var(--edit-height,clamp(135px,22vh,202px));outline:1px solid var(--ink);outline-offset:0}
+#desk #rollViewport.drawing #roll{outline:none}
+#desk #rollViewport.drawing{overflow:auto;overflow-anchor:none;scroll-behavior:auto}
+#desk #rollViewport.drawing[data-tool=pan],#desk #rollViewport.drawing[data-tool=pan] #roll{touch-action:pan-x pan-y;cursor:grab}
+#desk #rollViewport.drawing[data-tool=pan] #roll:active{cursor:grabbing}
+#desk #rollViewport.drawing[data-tool=eraser] #roll{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cpath d='M1 13 12 2l6 6-11 11H1Z M6 8l6 6' fill='white' stroke='black' stroke-width='1.5'/%3E%3C/svg%3E") 1 18,crosshair}
+
+/* Keep desktop controls in layout pixels so pointer coordinates, the
+   canvas, sliders and print measurements share the same scale.
+   Auto margins centre the rack and collapse to zero when it needs to scroll. */
+@media (min-width:980px){
+ body.wide{padding:9.45px 12.6px}
+ .wide main{max-width:819px;min-width:0;padding:0 9.45px 7.35px}
+ #desk{font-size:11.55px;--gap:6.3px;--button:25.2px;--preset-label:10.5px}
+ #desk :is(button,select,input[type=number],input[type=text]){padding:3.15px 6.3px}
+ #desk header{gap:9.45px;padding:6.3px 0}
+ #desk header h1{font-size:31.5px}
+ #desk header .logo-credit{padding-left:7.35px;gap:1px;min-width:max-content}
+ #desk header .logo-credit :is(strong,span){font-size:8.4px;letter-spacing:0}
+ #desk header #about{font-size:10.5px;min-width:56.7px}
+ #desk .scope-title{flex:none;gap:4.2px;min-width:0}
+
+ #desk .scope-title :is(select,button){font-size:10.5px;padding:1px 3.15px}
+ #desk .scope-title #viewChoice{min-width:94.5px}
+ #desk #fit{gap:2px}
+ #desk #fit svg{width:12.6px}
+ #desk #themeTools{gap:5.25px}
+ #desk #themeTools :is(#nightMode,#themeColour){padding:3.15px}
+ #desk #themePanel{font-size:14.7px;max-height:calc(100dvh - 57.75px)}
+ #desk #entry{gap:6.3px}
+ #desk #source{font-size:15.75px;--entry-height:33.6px;padding-inline:7.35px}
+ #desk #entry :is(#aa,#pencil,#eraser){height:33.6px;width:33.6px;padding:0}
+ #desk #entry #aa{font-size:15.75px}
+ #desk #entry #quick{gap:8.4px;width:48%}
+ #desk #entry #timing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8.4px;min-width:0;padding-left:5.25px}
+ #desk #entry #quick label{font-size:11.03px;white-space:nowrap}
+ #desk #entry #quick :is(.range-control,#sizeRange),#desk .range-control,#desk .range-control .range-hit,#desk .range-control input[type=range]{height:19.95px;min-height:0}
+ #desk input[type=range],#desk #entry #quick input[type=range]{--range-inset:5.25px}
+ #desk input[type=range]::-webkit-slider-runnable-track{height:1px}
+ #desk input[type=range]::-webkit-slider-thumb,#desk #entry input::-webkit-slider-thumb{width:10.5px;height:10.5px;margin-top:-4.5px}
+ #desk input[type=range]::-moz-range-thumb{width:10.5px;height:10.5px}
+ #desk .oscilloscope:not(.is-off) .scope-plot,#desk #scopeCanvas{height:34.65px}
+ #desk #rollViewport{height:var(--edit-height,clamp(120.75px,18.9vh,168px))}
+ #desk .transport{grid-template-columns:1fr .85fr .98fr .95fr 2.35fr 2.12fr;gap:6.3px}
+ #desk .transport button,#desk #voice{height:32.55px;font-size:11.55px}
+ #desk #play .play-icon{width:8.4px;height:9.45px}
+ #desk #record i{width:7.35px;height:7.35px}
+ #desk #voices{grid-template-columns:24.15px minmax(0,1fr) 24.15px;gap:4.2px}
+ #desk #voices button{font-size:19.95px}
+ #desk #voice{font-size:10.5px}
+ #desk #colourButton{gap:4.2px;font-size:10.5px;padding-inline:7.35px}
+ #desk #colourButton:after{height:3.15px}
+ #desk .readout{font-size:10.5px}
+ #desk #sounds{gap:4.2px 10.5px}
+ #desk #sounds :is(#presetTiles,#myTabs){gap:4.2px}
+ #desk #sounds :is(#presetTiles,#myTabs) button{min-height:22.05px;padding:2px 7.35px;border-radius:4.2px}
+ #desk #sounds #presetTiles button{gap:4.2px;padding-inline:7.35px}
+ #desk #sounds #presetTiles svg{width:15.75px;height:14.7px}
+ #desk #sounds #myTabs #saveTab{min-width:22.05px;width:22.05px;height:22.05px;font-size:16.8px;padding:0;border-radius:4.2px}
+ #desk #banks{grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:7.35px}
+ #desk #banks>section{padding:6.3px 8.4px}
+ #desk #banks h2{font-size:16.8px}
+ #desk #clearFX{min-height:19.95px;font-size:10.5px;padding:2px 6.3px}
+ #desk #master>details>summary{font-size:10.5px;right:8.4px;top:9.45px}
+ #desk #sliders{font-size:11.55px;margin-top:8.4px;row-gap:6.3px}
+ #desk #rack .tabs{gap:3.15px;margin:5.25px 0 6.3px;grid-template-columns:.92fr .94fr 1fr 1fr .94fr 1.12fr .98fr 1.1fr}
+ #desk #rack .tabs button{height:56.7px;min-height:56.7px;gap:3.15px;font-size:9.97px}
+ #desk #rack .tabs svg{width:28.35px;height:19.95px}
+ #desk #rack .effect-body{padding:0 5.25px;gap:4.2px 8%}
+ #desk #rack #sound .effect-body{padding-top:6.3px}
+ #desk #rack .effect-body .v03-glide-card>button{min-height:24.15px;font-size:10.5px}
+ #desk #rack .effect-body>label.select{font-size:11.55px;min-width:0}
+ #desk #pianoScore span{font-size:21px}
+ #desk footer{gap:6.3px}
+ #desk footer button,#desk footer #pdf{min-height:27.3px;font-size:11.55px;padding:3.15px 9.45px}
+ #desk #stutter{min-width:117.6px;padding:3.15px 8.4px}
+ #desk #holdHint{font-size:9.45px;margin-top:1px}
+ #desk .holdDesk{gap:6.3px}
+ #desk .holdDesk svg{width:21px;height:16.8px}
+ #desk #nameDialog form{font-size:14.7px}
+}
+
+/* Mouse-sized roll tools also work in a narrow window on the Mac. */
+#desk #barTools{display:none}
+#desk .roll-tools-extended .nibs{margin-right:0}
+#desk .roll-tools-extended #barTools{
+ display:flex;align-items:center;gap:4px;margin:0 auto 0 5px;
+ border-inline-start:var(--rule);padding-left:11px
+}
+#desk #barTools button{min-width:28px;padding-inline:8px}
+#desk #barTools :is(#removeBars,#addBars){white-space:nowrap}
+#desk #barTools #removeBars{margin-left:5px}
+#desk #barLength{font-size:10px;white-space:nowrap;margin-left:3px;font-variant-numeric:tabular-nums}
+/* Give the grip its own row and stacking context outside Safari's sticky
+   canvas and overlay scrollbars. The roll owns its visibility. */
+#desk #rollViewport{isolation:isolate;position:relative;z-index:0}
+#desk #pianoView #rollGrip{
+ display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
+ flex:none;width:100%;height:16px;box-sizing:border-box;border-top:var(--rule);
+ background:var(--background);color:var(--ink);cursor:ns-resize;touch-action:none;
+ user-select:none;-webkit-user-select:none
+}
+#desk #rollGrip:after{content:"";width:44px;height:4px;border-radius:4px;background:currentColor;opacity:.54}
+#desk #rollGrip:is(:hover,:focus-visible,:active):after{opacity:1}
+#desk #rollGrip:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+#desk #rollViewport.drawing #roll{-webkit-user-drag:none}
+
+/* The light editor stays neutral, including focused text in Safari. */
+body.wide:not(.night) #desk #entry #source{
+ background:#fff;color:#000;caret-color:#000;-webkit-text-fill-color:#000;color-scheme:light
+}
+body.wide.night #desk #entry #source{color:var(--entry-ink)}
+body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--ink-paper);caret-color:currentColor}
+
+/* Keep tools in reach while preserving the full width of the grid. */
+#desk #pencilTools #drawTool{min-width:0;width:88px;min-height:26px;padding:2px 4px;border-radius:4px;font:600 11px Helvetica,Arial,sans-serif}
+@media(min-width:980px){
+ #desk #pencilTools{gap:4px;flex-wrap:wrap}
+ #desk #pencilTools button{padding-inline:3px;white-space:nowrap}
+ #desk #pencilTools #drawTool{width:82px}
+ #desk #pencilTools #barTools{gap:3px;margin:0 auto 0 1px;padding-left:6px}
+ #desk #pencilTools #barTools button{padding-inline:4px;min-width:24px}
+ #desk #pencilTools #removeBars{margin-left:2px}
+ #desk #pencilTools .nibs{gap:3px}
+ #desk #pencilTools #undoInk svg{display:none}
+ #desk #pencilTools .nibs i{width:8px}
+ #desk footer #reset{margin-left:auto}
+ #desk footer #midi{margin-left:0}
+}
+
+/* Keep paragraph direction local to text. The musical time axis stays LTR. */
+#desk #source{unicode-bidi:plaintext;text-align:start}
+#desk .score-brand .composition-title{unicode-bidi:plaintext;line-height:1.4;text-align:center}
+/* Typography stays in one row on the fixed-width desktop desk. */
+#desk #typeDesk{position:relative;margin:0 0 var(--gap);padding:5px;border:var(--rule);border-radius:2px}
+#desk #typeDesk:not([hidden]){
+ display:grid;grid-template-columns:minmax(205px,1.65fr) minmax(105px,1fr) repeat(3,26px) 86px auto auto;
+ align-items:center;gap:5px
+}
+#desk #typeDesk :is(select,button,input[type=number]){
+ min-width:0;height:26px;min-height:26px;padding:2px 4px;margin:0;font-size:11px;line-height:1.15
+}
+#desk #typeDesk :is(select,#bold,#italic,#underline){width:100%}
+#desk #typeDesk :is(#bold,#italic,#underline){font-size:13px;padding:0}
+#desk #typeDesk :is(.typeNumber,#languageField){
+ display:flex;align-items:center;gap:5px;min-width:0;margin:0;padding:0;font-size:11px;
+ font-weight:600;white-space:nowrap
+}
+#desk #typeDesk .typeNumber input{width:44px}
+#desk #typeDesk .typeNumber{padding-left:4px}
+#desk #typeDesk #languageField{position:relative}
+#desk #languageField label{font:inherit;margin:0;padding:0}
+#desk #languageField #language{flex:1;width:0;min-width:0}
+#desk #languageField #sequenceToggle{flex:0 0 26px;padding:0;font:400 20px/1 Helvetica,Arial,sans-serif}
+#desk #sequenceToggle[aria-expanded=true]{background:var(--ink);color:var(--cream)}
+#desk #sequencePanel{
+ position:absolute;left:0;top:calc(100% + 7px);z-index:20;width:min(285px,calc(100vw - 52px));
+ padding:8px;background:var(--background);color:var(--ink);border:var(--rule);border-radius:4px;
+ box-shadow:0 6px 18px #1212122b;font:13px/1.3 Helvetica,Arial,sans-serif;
+ flex-direction:column;gap:7px;overflow:auto;overscroll-behavior:contain
+}
+#desk #sequencePanel:not([hidden]){display:flex}
+#desk #sequencePanel.opens-up{top:auto;bottom:calc(100% + 7px)}
+#desk #sequencePanel .sequenceHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#desk #sequencePanel #sequenceDone{padding-inline:10px}
+#desk #sequenceList{min-height:32px;margin:0;padding:0;overflow-y:auto;counter-reset:sections}
+#desk #sequenceList li{
+ display:flex;align-items:center;gap:4px;padding:4px 0;counter-increment:sections;
+ border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent)
+}
+#desk #sequenceList li:before{content:counter(sections);font-size:11px;min-width:14px;text-align:center;opacity:.65}
+#desk #sequenceList li span{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#desk #typeDesk #sequenceList button{width:29px;flex:none;padding:0;font:16px/1 Helvetica,Arial,sans-serif}
+#desk #sequenceList button:disabled{opacity:.34;cursor:default}
+#desk #sequencePanel #addLanguage{flex:none;font-size:13px}
+#desk #pianoView,#desk #sheetView{position:relative}
+#desk #languageNotice:not([hidden]){
+ position:absolute;inset:1px 1px 18px;z-index:3;display:flex;align-items:center;
+ justify-content:center;gap:9px;background:var(--cream);color:var(--ink);font:13px/1.2 Helvetica,Arial,sans-serif
+}
+#desk #languageNotice button{font-size:12px;min-height:26px}
+#desk #rollViewport.output-stale #rollSurface,
+#desk #score:is(.output-stale,.score-pending){visibility:hidden}
+#desk .score-brand .composition-title{white-space:pre-wrap}
+
+#desk .scope-title #scopeToggle{
+ display:inline-flex;align-items:center;justify-content:center;min-width:36px;width:39px;
+ padding:0;touch-action:manipulation
+}
+#desk #scopeToggle svg{width:22px;height:19px}
+#desk #scopePanel.is-off{display:none}
+#desk #scopePlot{
+ position:relative;display:block;overflow:hidden;width:100%;min-height:0;margin:0;padding:0;
+ background:#050807;border:0;border-radius:0;cursor:pointer;touch-action:manipulation;
+ user-select:none;-webkit-user-select:none;transition:none
+}
+#desk #scopePlot:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#desk #scopePlot :is(canvas,span){pointer-events:none}
+#desk #scopeLabel{
+ position:absolute;right:5px;top:3px;border-radius:2px;padding:2px 4px;
+ color:#d8e6dc;background:#050807cc;font:500 10px/1.1 Helvetica,Arial,sans-serif;
+ letter-spacing:.055em;text-transform:uppercase
+}
+#desk #rollGrip{-webkit-touch-callout:none;overflow-anchor:none}
+@media(pointer:coarse){
+ #desk #pianoView #rollGrip{height:30px}
+ #desk #scopePanel:not(.is-off) #scopePlot,#desk #scopeCanvas{height:48px}
+}
+
+#desk .scope-title .magnify{
+ display:inline-flex;align-items:center;justify-content:center;flex:none;
+ padding:0;min-width:0;width:29px;height:var(--button);touch-action:manipulation
+}
+#desk .magnify svg{width:16px;height:16px;pointer-events:none}
+@media(min-width:980px){
+ #desk #typeDesk :is(select,button,input[type=number]){height:27px;min-height:27px;font-size:11.55px}
+ #desk #typeDesk :is(.typeNumber,#languageField){font-size:11.55px}
+ #desk #pianoView #rollGrip{height:17px}
+ #desk #pencilTools :is(select,button){min-height:27px}
+}
+@media(min-width:980px) and (max-height:649px){
+ body.wide{padding-block:8px}
+ #desk{--gap:5px}
+ #desk #rollViewport:not(.drawing){height:var(--edit-height,clamp(92px,16.5vh,108px))}
+ #desk header{padding-block:4px}
 }

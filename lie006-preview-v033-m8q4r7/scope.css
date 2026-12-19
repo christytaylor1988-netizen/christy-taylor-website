@@ -1,6 +1,6 @@
 .oscilloscope{background:var(--cream);border:1px solid var(--line);margin:0 0 8px;padding:5px 7px}.scope-title{display:flex;align-items:center;justify-content:space-between;font-size:10px;letter-spacing:.03em}.scope-title button{min-height:30px;min-width:45px;padding:2px 8px;font-size:10px}#scopeCanvas{display:block;width:100%;height:76px}.roll-tools{display:flex;align-items:center;gap:6px;padding:3px 6px}.roll-zoom{display:grid;grid-template-columns:1fr 1fr;flex:1;gap:8px;min-width:0}.roll-zoom label{display:flex;flex-direction:column;gap:0;font-size:8px;min-width:0}.roll-zoom input{width:100%!important;height:30px}.roll-tools #fit{min-height:34px}.roll-zoom input::-webkit-slider-thumb{width:16px;height:16px;border-radius:50%;margin-top:-6.5px;background:#000}.roll-zoom input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#000}
 
-.scope-title{gap:6px}.scope-title strong{margin-right:auto}.scope-mode{display:flex;align-items:center;gap:4px;font-size:8px}.scope-mode select{font:inherit;font-size:10px;min-height:30px;width:86px;padding:2px}.scope-plot{height:76px;overflow:hidden;transition:height 160ms ease}.oscilloscope.is-off .scope-plot{height:0}.scope-title button{min-width:38px}@media(prefers-reduced-motion:reduce){.scope-plot{transition:none}}
+.scope-title{gap:6px}.scope-title strong{margin-right:auto}.scope-plot{height:76px;overflow:hidden;transition:height 160ms ease}.oscilloscope.is-off .scope-plot{height:0}.scope-title button{min-width:38px}@media(prefers-reduced-motion:reduce){.scope-plot{transition:none}}
 
 .scope-initial .scope-plot{transition:none}
 
@@ -32,7 +32,7 @@
 .tabs [data-effect="stereo"]{background:#acbdbb}
 
 #scopeCanvas{background:#090909}.scope-plot{border:1px solid #292724}
-.scope-mode select{width:108px}.scope-title strong{font-size:9px}
+.scope-title strong{font-size:9px}
 .oscilloscope.is-off .scope-plot{border:0}
 /* Keep horizontal gestures locked; deliberate vertical gestures explore pitches. */
 #rollViewport{height:104px;overflow:hidden;touch-action:pan-y;overscroll-behavior:auto;user-select:none;-webkit-user-select:none}#roll{top:0}

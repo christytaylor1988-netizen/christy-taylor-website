@@ -99,8 +99,8 @@ body[data-controls=dials] .v03-glide-card .glide-track:not(:has(.glide-markers:n
 .oscilloscope{margin-bottom:8px;padding:0;border-bottom:0}.oscilloscope .scope-title{padding:3px 6px}.oscilloscope .scope-plot{border-left:0;border-right:0}.roll-panel{border-top:1px solid var(--line)}
 .scope-title #fit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:44px;min-height:44px;width:44px;padding:4px;background:transparent;font-size:8px;font-weight:500}
 .scope-title #fit svg{width:23px;height:18px}.scope-title #fit[aria-pressed=true]{background:var(--ink);color:var(--cream)}
-.scope-title #scopeToggle{min-width:44px;min-height:44px}.scope-title .scope-mode{font-size:0;gap:0}.scope-title .scope-mode select{width:90px;font-size:10px;min-height:44px}
-@media(max-width:350px){.scope-title .scope-mode select{width:72px}.scope-title{gap:4px}}
+.scope-title #scopeToggle{min-width:44px;min-height:44px}
+@media(max-width:350px){.scope-title{gap:4px}}
 
 /* Options stays with the identity; the existing controls retain their handlers. */
 body[data-layout=mobile] header #about{flex:0 0 auto;width:auto;min-height:44px;font-size:10px;background:transparent;margin:0 0 0 8px}

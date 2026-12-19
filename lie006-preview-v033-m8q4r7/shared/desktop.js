@@ -1,3 +1,4 @@
+import {installLanguage} from './language.js';
 import {themeWheel} from './theme-wheel.js';
 import {desktopSounds} from './desktop-sounds.js';
 import {CURATED_INSTRUMENTS} from './instrument-selector-v03.js';
@@ -5,17 +6,48 @@ const $=id=>document.getElementById(id);
 const q=s=>document.querySelector(s);
 
 // A reversible placement map keeps the original controls and their listeners.
-export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
+export function desktop({bank,restore,resetFX,voices,roll,status,endStutter,changeLanguage}){
  const compact=matchMedia('(max-width: 979px)');
  const main=q('main'),desk=document.createElement('div');
  desk.id='desk';
  desk.innerHTML=`
- <div id="entry"><button id="aa" aria-label="Typography" aria-expanded="false" aria-controls="typeDesk">Aa</button>
-  <label id="sizeQuick"><span class="control-name">Font size</span>
+ <div id="entry">
+  <button id="aa" aria-label="Typography" aria-expanded="false" aria-controls="typeDesk">Aa</button>
+  <button id="pencil" aria-label="Pencil" title="Draw on the piano roll" aria-pressed="false" aria-expanded="false" aria-controls="pencilTools">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15 16.5 2.5a1.6 1.6 0 0 1 2.2 0l2.8 2.8a1.6 1.6 0 0 1 0 2.2L9 20l-6.4 1.4L4 15Z"/><path d="m14 5 5 5M4 15l5 5M3.6 18l2.4 2.4"/></svg>
+  </button>
+  <button id="eraser" aria-label="Eraser" title="Erase individual notes" aria-pressed="false" aria-expanded="false" aria-controls="pencilTools">
+   <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 20 2.8 14.8a1.8 1.8 0 0 1 0-2.6L12.7 2.3a1.8 1.8 0 0 1 2.6 0l5.9 5.9a1.8 1.8 0 0 1 0 2.6L12 20H8Zm-.9-12.1 8.5 8.5M11 20h11"/></svg>
+  </button>
+  <div id="quick" role="group" aria-label="Text and timing">
+   <label id="sizeQuick"><span class="control-name">Font size</span>
    <input id="sizeRange" type="range" aria-label="Font size"><output id="sizeReadout" for="sizeRange"></output>
-  </label>
+   </label>
+   <div id="timing" role="group" aria-label="Timing"></div>
+  </div>
  </div>
  <div id="typeDesk" hidden></div>
+ <div id="pencilTools" role="group" aria-label="Piano roll tools" hidden>
+  <select id="drawTool" aria-label="Drawing tool" title="Drawing tool">
+   <option value="freehand">Freehand</option><option value="line">Line</option>
+   <option value="square">Square</option><option value="circle">Circle</option>
+  </select>
+  <div class="nibs" role="group" aria-label="Stroke width">
+   <button data-rows="1" aria-pressed="true" title="One note row"><i></i>Thin</button>
+   <button data-rows="3" aria-pressed="false" title="Three note rows"><i></i>Medium</button>
+   <button data-rows="5" aria-pressed="false" title="Five note rows"><i></i>Thick</button>
+   <button id="panRoll" aria-pressed="false" title="Drag the grid to move the view">Pan</button>
+  </div>
+  <div id="barTools" role="group" aria-label="Bar length">
+   <button id="removeBars" title="Remove one empty bar from the end" disabled>− Bars</button>
+   <button id="addBars" title="Extend by one bar">+ Bars</button>
+   <output id="barLength" aria-live="polite"></output>
+  </div>
+  <button id="undoInk" aria-label="Undo edit" title="Undo the last roll edit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M4 10h10a7 7 0 0 1 7 7v2"/></svg>Undo</button>
+  <button id="clearLetters" title="Remove text and keep the drawing">Clear text</button>
+  <button id="clearDrawing" title="Remove all drawings and keep the text" disabled>Clear drawing</button>
+  <button id="pencilDone">Done</button>
+ </div>
  <div id="displayDesk"></div>
 
    <section id="sounds"><h2>Sound Presets</h2><div id="userRow"><h2 id="mine">My Presets</h2>
@@ -29,7 +61,10 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
  </div>
  <div id="voices"><button aria-label="Previous instrument" id="backVoice">‹</button>
      <select id="voice" aria-label="Instrument"></select><button aria-label="Next instrument" id="nextVoice">›</button></div>
- <footer><output id="repeatLength" hidden></output></footer>
+ <footer><div class="liveTools">
+   <button id="guideButton" type="button" title="Help · 帮助" aria-label="Help" aria-controls="guide" aria-expanded="false" aria-haspopup="dialog">?</button>
+  </div>
+  <button id="undoReset" hidden>Undo reset</button></footer>
  <dialog id="nameDialog"><form><label>Preset name<input required maxlength="64" id="tabName" autocomplete="off"></label>
  <p id="saveError" role="alert"></p><button type="button" id="dismiss">Cancel</button> <button id="confirmSave">Save preset</button></form></dialog>`;
  const view=document.createElement('select');
@@ -38,7 +73,7 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
  view.onchange=()=>q('[data-view="'+view.value+'"]').click();
  const colourName=document.createElement('span');colourName.textContent='Colour + Sound';
  const more=document.createElement('details');more.innerHTML='<summary>More controls</summary>';
- let undo=[],selected='',pendingVoice=0;
+ let language,undo=[],selected='',pendingVoice=0;
  function move(el,to,before=null){
   const anchor=document.createComment('phone');
   el.before(anchor);to.insertBefore(el,before);undo.push(()=>anchor.replaceWith(el));
@@ -76,6 +111,7 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
   const v=$('voice');return choose(v.options[(v.selectedIndex+by+v.length)%v.length].value);
  }
  function toggleType(on){
+  if(!on)language?.close();
   $('typeDesk').hidden=!on;$('aa').setAttribute('aria-expanded',String(on));
  }
  function mount(){
@@ -125,12 +161,42 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
    document.removeEventListener('midium-layout',syncSize);
    range.oninput=range.onchange=null;
   });
+  const timing=$('timing');
+  const speed=$('speed').closest('label'),stretch=$('scale').closest('label');
   const scramble=$('scrambleAmount').closest('label');
-  move(scramble,top);label(scramble.querySelector('.control-name'),'Scramble');
-  for(const selector of ['.type-grid','.style-row','.mapping-controls','label[for=scale]','.scale-presets'])
-   move(q('.type-panel '+selector),$('typeDesk'));
+  move(scramble,$('quick'),timing);
+  label(scramble.querySelector('.control-name'),'Scramble');
+  for(const control of [stretch,speed]){
+   const caption=control.querySelector('span:first-child');
+   if(!caption.classList.contains('control-name')){
+    caption.classList.add('control-name');
+    undo.push(()=>caption.classList.remove('control-name'));
+   }
+   move(control,timing);
+  }
+  const typePanel=$('typeDesk');
+  // Move the existing inputs, keeping all font and size listeners intact.
+  for(const [id,name] of [['font','Font'],['bold'],['italic'],['underline'],['letterform','Letterform']]){
+   const control=$(id);
+   if(name){
+    control.setAttribute('aria-label',name);
+    undo.push(()=>control.removeAttribute('aria-label'));
+   }
+   move(control,typePanel);
+  }
+  for(const [id,caption] of [['fontSize','Size'],['transpose','Transpose']]){
+   const wrapper=document.createElement('label');
+   wrapper.className='typeNumber';wrapper.textContent=caption;
+   typePanel.append(wrapper);undo.push(()=>wrapper.remove());
+   move($(id),wrapper);
+  }
+  language=installLanguage($('typeDesk'),$('aa'),changeLanguage);
+  undo.push(()=>language.dispose());
   $('aa').onclick=()=>toggleType($('typeDesk').hidden);
-  desk.onkeydown=e=>{if(e.key==='Escape'&&!$('typeDesk').hidden){toggleType(false);$('aa').focus();}};
+  desk.onkeydown=e=>{
+   if(e.key!=='Escape'||e.isComposing||e.keyCode===229||e.target.closest('dialog'))return;
+   if(!$('typeDesk').hidden){toggleType(false);$('aa').focus();}
+  };
   move(scope,section);
   // The shared display selector has two views.
   if(!$('textView').hidden)q('[data-view="piano"]').click();
@@ -202,7 +268,7 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
   hex.onblur=paintTint;
   hex.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hex.blur();}};
   const outside=e=>{if(!panel.hidden&&!tools.contains(e.target))togglePicker(false);};
-  const escape=e=>{if(e.key==='Escape'&&!panel.hidden){e.stopPropagation();$('themeClose').click();}};
+  const escape=e=>{if(!e.isComposing&&e.keyCode!==229&&e.key==='Escape'&&!panel.hidden){e.stopPropagation();$('themeClose').click();}};
   document.addEventListener('pointerdown',outside,true);
   document.addEventListener('keydown',escape,true);
   undo.push(()=>{
@@ -226,6 +292,13 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
   undo.push(()=>{mode.remove();document.body.classList.remove('night');});
 
   for(const id of ['pianoView','sheetView','textView'])move($(id),section);
+  const grip=document.createElement('div');
+  grip.id='rollGrip';grip.tabIndex=0;
+  grip.setAttribute('role','separator');grip.setAttribute('aria-label','Resize piano roll');
+  grip.setAttribute('aria-controls','rollViewport');grip.setAttribute('aria-orientation','horizontal');
+  grip.title='Drag to resize the piano roll';
+  $('pianoView').append(grip);
+  undo.push(()=>grip.remove());
   const scoreBar=document.createElement('div');
   scoreBar.className='scoreBar';$('sheetView').append(scoreBar);
   undo.push(()=>scoreBar.remove());
@@ -237,12 +310,13 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
   colour.append(colourName);
   const aria=colour.getAttribute('aria-label');colour.setAttribute('aria-label','Colour + Sound');
   undo.push(()=>{colourName.remove();colour.setAttribute('aria-label',aria);});
-  for(const id of ['volume','masterFxMix','attack','release','speed','evolveAmount'])move($(id).closest('label'),$('sliders'));
+  for(const id of ['volume','masterFxMix','attack','release','performancePitch','evolveAmount'])move($(id).closest('label'),$('sliders'));
   $('master').append(more);move($('masterControls'),more);
   move(q('.user-presets'),more);
   label(q('.user-presets summary'),'Manage saved presets');
   const factory=$('presetTiles'),hidden=factory.hidden;
   move(factory,$('sounds'),$('userRow'));factory.hidden=false;undo.push(()=>factory.hidden=hidden);
+  move(q('.playback-time'),$('sounds'),$('userRow'));
   const art={
    fracture:'<path d="M2 10v4m4-8v12m4-15v18m4-20v22m4-19v16m4-13v10m4-8v6"/>',
    drift:'<path d="M1 8Q6 23 14 12T27 8 M1 16Q6 1 14 12T27 16"/>',
@@ -305,11 +379,13 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
 
   const foot=desk.querySelector('footer'),hold=$('stutter'),hint=hold.previousElementSibling;
   if(hint?.matches('.texture-caption')){hint.hidden=true;undo.push(()=>hint.hidden=false);}
-  move(hold,foot,foot.firstChild);
+  move(hold,foot.querySelector('.liveTools'),$('guideButton'));
+  hold.setAttribute('aria-label','Stutter');
+  hold.setAttribute('aria-describedby','holdHint');
   const caption=document.createElement('span');caption.className='holdDesk';
   caption.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 22" stroke="currentColor" stroke-width="2.3"><path d="M2 7v8M7 1v20M12 5v12M19 7v8M24 1v20M29 5v12"/></svg><span>Stutter<small id="holdHint">Hold + drag</small></span>';
-  hold.append(caption);undo.push(()=>caption.remove());
-  $('repeatLength').hidden=true;
+  hold.append(caption);undo.push(()=>{caption.remove();$('repeatLength').remove();});
+  hold.insertAdjacentHTML('beforeend','<output id="repeatLength" aria-live="off" hidden></output>');
   const preview=$('source');
   if(preview.dataset.demo==='true')preview.value='';
   undo.push(()=>{if(preview.dataset.demo==='true')preview.value=preview.defaultValue;});
@@ -323,6 +399,8 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
   undo.push(()=>{clearInterval(timer);desk.removeEventListener('input',refresh);
    for(const input of desk.querySelectorAll('input[type=range]'))input.style.removeProperty('--fill');
   });
+  move($('reset'),foot);label($('reset'),'Reset');
+  $('reset').title='Stop playback and clear this piece. Undo restores it.';
   for(const [k,n] of Object.entries({midi:'Export MIDI',musicxml:'MusicXML'})){
    move($(k),foot);label($(k),n);
   }
@@ -369,6 +447,8 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter}){
  requestAnimationFrame(()=>{roll.draw();roll.followPitch(true);});
  return {
   clear(){if(selected)mark('');},
+  language,
+  syncEditor(userId=''){syncVoice();mark(userId);},
   dispose(){
    if(!desk.isConnected)return;
    if($('nameDialog').open)$('nameDialog').close();

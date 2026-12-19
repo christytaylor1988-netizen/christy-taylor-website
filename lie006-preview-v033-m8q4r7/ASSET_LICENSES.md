@@ -25,3 +25,10 @@ https://typodermicfonts.com/public-domain/
 MIDIum Receipt Regular 1.000 is a separately named derivative of Fake Receipt
 Regular 4.101. New a–z drawings for the MIDIum interface, CC0. The original
 font remains available for the printed score. Rebuild with development/receipt.py.
+
+## Noto Sans SC
+The bundled regular WOFF2 is the weight 400 instance of Noto Sans SC
+from https://github.com/google/fonts/tree/main/ofl/notosanssc.
+Copyright 2014–2021 Adobe, with Reserved Font Name "Source".
+SIL Open Font License 1.1 is included in fonts/NotoSansSC-OFL.txt.
+The font retains the complete source character map.

@@ -16,7 +16,15 @@ const cloudKeys=Object.keys(CLOUD_DEFAULTS),cloudAngle=Math.acos(.035);
 export function cloudSettings(raw={}){const s={};for(const k of cloudKeys)s[k]=Math.max(0,Math.min(1,Number.isFinite(raw[k])?raw[k]:CLOUD_DEFAULTS[k]));return s;}
 export function cloudMix(amount){const angle=Math.max(0,Math.min(1,amount))*cloudAngle;return {clean:Math.cos(angle),noise:Math.sin(angle)};}
 const targets=new WeakMap();
-const smooth=(p,v,t,tau=.018)=>{if(targets.get(p)===v)return;targets.set(p,v);p.cancelAndHoldAtTime(t);p.setTargetAtTime(v,t,tau);};
+// These parameters only use setTargetAtTime. A later target follows the
+// current curve continuously without a cancel operation on every filter.
+// Cancel only when replacing a target that has not yet begun.
+const smooth=(p,v,t,tau=.018)=>{
+ const previous=targets.get(p);
+ if(previous?.value===v)return;
+ if(previous&&previous.time>t)p.cancelAndHoldAtTime(t);
+ targets.set(p,{value:v,time:t});p.setTargetAtTime(v,t,tau);
+};
 export function noteCloud(ctx,destination,hz,peak,when,off,settings){
  if((counts.get(ctx)||0)>=64)return null;counts.set(ctx,(counts.get(ctx)||0)+1);
  const noise=ctx.createBufferSource(),band=ctx.createBiquadFilter(),tone=ctx.createBiquadFilter(),grain=ctx.createGain(),env=ctx.createGain(),wet=ctx.createGain(),lfo=ctx.createOscillator(),depth=ctx.createGain();
