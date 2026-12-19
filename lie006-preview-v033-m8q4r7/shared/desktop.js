@@ -64,7 +64,7 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter,chan
  <footer><div class="liveTools">
    <button id="guideButton" type="button" title="Help · 帮助" aria-label="Help" aria-controls="guide" aria-expanded="false" aria-haspopup="dialog">?</button>
   </div>
-  <button id="undoReset" hidden>Undo reset</button></footer>
+  <button id="undoReset" hidden>Undo Clear All</button></footer>
  <dialog id="nameDialog"><form><label>Preset name<input required maxlength="64" id="tabName" autocomplete="off"></label>
  <p id="saveError" role="alert"></p><button type="button" id="dismiss">Cancel</button> <button id="confirmSave">Save preset</button></form></dialog>`;
  const view=document.createElement('select');
@@ -203,7 +203,7 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter,chan
   q('.scope-title').append(view);move(q('.scope-title'),q('header'),$('about'));
   const mode=document.createElement('button'),key='midium.desktop.night.v1';
   mode.id='nightMode';
-  const themeKey='midium.desktop.themeColour.v1';
+  const themeKey='midium.desktop.themeColour.v1',defaultTint='#869edb';
   const tools=document.createElement('div');
   tools.id='themeTools';
   $('about').after(tools);
@@ -224,17 +224,17 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter,chan
   const trigger=$('themeColour'),panel=$('themePanel'),hex=$('themeHex');
   const root=document.documentElement,valid=/^#[0-9a-f]{6}$/i;
   const syncWheel=themeWheel(panel,chooseTint);
-  let tint=null;
+  let tint=defaultTint;
   try{const saved=localStorage.getItem(themeKey);if(valid.test(saved))tint=saved;}catch{}
   function paintTint(){
-   const colour=tint||(night?'#202226':'#dedbd5');
-   document.body.classList.toggle('tinted',!!tint);
+   const colour=tint;
+   document.body.classList.add('tinted');
    root.style.setProperty('--desktop-tint',colour);
    // Shade the inactive tile in sRGB. Choose the higher-contrast foreground
    // from the actual resulting colour, including at either end of the wheel.
    const rgb=colour.slice(1).match(/../g).map(v=>parseInt(v,16));
    const shade=rgb.map((v,i)=>{
-    const base=night ? v*.31+[39,40,47][i]*.69 : tint ? v*.52+255*.48 : [231,228,222][i];
+    const base=night ? v*.31+[39,40,47][i]*.69 : v*.52+255*.48;
     return Math.round(night ? base*.68 : base*.78);
    });
    const luminance=shade.reduce((sum,c,i)=>{
@@ -249,7 +249,7 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter,chan
    for(const b of $('themeSamples').children)b.setAttribute('aria-pressed',String(b.dataset.tint===colour));
   }
   function chooseTint(value){
-   tint=value;paintTint();
+   tint=value||defaultTint;paintTint();
    try{if(value)localStorage.setItem(themeKey,value);else localStorage.removeItem(themeKey);}
    catch{status('Colour applied for this visit only.');}
   }
@@ -399,8 +399,8 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter,chan
   undo.push(()=>{clearInterval(timer);desk.removeEventListener('input',refresh);
    for(const input of desk.querySelectorAll('input[type=range]'))input.style.removeProperty('--fill');
   });
-  move($('reset'),foot);label($('reset'),'Reset');
-  $('reset').title='Stop playback and clear this piece. Undo restores it.';
+  move($('reset'),foot);label($('reset'),'Clear All');
+  $('reset').title='Stop playback, clear the text and drawing, and restore the default sound. Saved presets are kept.';
   for(const [k,n] of Object.entries({midi:'Export MIDI',musicxml:'MusicXML'})){
    move($(k),foot);label($(k),n);
   }

@@ -369,6 +369,8 @@ for(const el of document.querySelectorAll('.slider input:not([data-rate-glide])'
 // Drag updates coalesce per frame. Commit the final speed on release even
 // if WebKit defers the next animation frame during a heavy redraw.
 $('speed').addEventListener('change',()=>changed('speed',value('speed'),v=>player.setSpeed(v,'time')));
+// Send the exact release value even if WebKit defers the next animation frame.
+for(const id of ['glitchAmount','glitchWet','glitchRate'])$(id).addEventListener('change',()=>apply());
 for(const id of ['mode','droneNote','octave'])$(id).onchange=()=>{selectPreset('free');apply();};
 $('randomGlitch').onclick=()=>{selectPreset('free');texture.glitchRandom=1-texture.glitchRandom;apply();};$('drone').onclick=()=>{selectPreset('free');droneOn=!droneOn;apply();};
 let stutterPointer=null,stutterX=0,stutterStart=60,stutterFrame=0;
@@ -396,13 +398,16 @@ $('randomise').onclick=()=>{textureGliders.stop();selectPreset('free');endStutte
 document.addEventListener('visibilitychange',()=>{if(document.hidden){followLanguage=false;endStutter();player.stop();status('');}});
 window.addEventListener('pagehide',()=>{endStutter();player.stop();});
 function selectPreset(name){workspace?.clear();if(colourFrame){cancelAnimationFrame(colourFrame);colourFrame=0;}for(const b of document.querySelectorAll('[data-preset]'))b.setAttribute('aria-pressed',String(b.dataset.preset===name));}
-async function usePreset(name){
+function loadFactoryPreset(name){
  selectPreset(name);if(name==='free')return;
  endStutter();if(frame){cancelAnimationFrame(frame);frame=0;}
  if(colourFrame){cancelAnimationFrame(colourFrame);colourFrame=0;}loadControls({...PRO_DEFAULTS,glitchWet:1,reverbType:'hall',...PRESETS[name],echoInstrument:instrumentStore.presets[name]||'same'});$('noteColour').value=PRESET_COLOURS[name];updateNoteColour();
  textureGliders.loadPreset(name);apply();
- // Call the existing PLAY handler within this gesture, preserving iOS audio unlock.
- if(!player.playing)await $('play').onclick();
+}
+async function usePreset(name){
+ loadFactoryPreset(name);
+ // Only a button press should start audio, preserving iOS audio unlock.
+ if(name!=='free'&&!player.playing)await $('play').onclick();
 }
 for(const b of document.querySelectorAll('[data-preset]'))b.onclick=()=>usePreset(b.dataset.preset);
 if($('source').value===DEFAULT_TEXT)$('source').dataset.demo='true';
@@ -513,14 +518,15 @@ document.addEventListener('midium-layout',()=>{
 workspace=desktop({bank,restore:restoreSound,resetFX,voices:instrumentSelectors,roll,status,endStutter,changeLanguage});
 installPencil();
 installGuide();
-// Opt-in links for comparing bright ink on the local preview. A normal
-// opening and Reset keep the instrument's black starting colour.
+// Keep explicit ink previews and the blank Clear All state independent of the opening preset.
 const previewParams=new URLSearchParams(location.search);
 const previewInk=previewParams.get('ink');
 if(previewParams.get('development')==='1'&&/^[0-9a-f]{6}$/i.test(previewInk||'')){
  $('noteColour').value='#'+previewInk.toLowerCase();
  loadControls(colourConfiguration($('noteColour').value));
  apply(true);updateNoteColour();
+}else{
+ loadFactoryPreset('drift');
 }
 function installPencil(){
  let rows=1,mode='';
@@ -609,7 +615,7 @@ function installPencil(){
    if(work.view==='sheet')document.querySelector('[data-view=sheet]').click();
    if(undo)undoEdits.pop();else remember(previous);
    refreshActions();
-   status(undo?'Reset undone. Press Play to resume.':'Reset. Type text or draw on the grid.');
+   status(undo?'Piece restored. Press Play to resume.':'Piece cleared. Type text or draw on the grid.');
   }catch(error){status(error.message,true);}
   finally{busy=false;}
  }

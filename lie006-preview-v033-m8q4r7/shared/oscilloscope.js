@@ -1,7 +1,7 @@
 // Read-only stereo analysis. Display modes never change the audio signal.
 export class Oscilloscope {
  constructor(canvas,toggle,source){
-  this.canvas=canvas;this.toggle=toggle;this.source=source;this.enabled=false;this.mode='stereo';this.history=Array.from({length:24},()=>({samples:new Float32Array(256),time:0}));this.historyHead=0;this.historyCount=0;this.historyTime=-Infinity;this.autoScale=true;this.zoom=1;this.spread=0;this.spreadSamples=new Float32Array(512);this.scales={};this.frame=0;this.last=0;this.buffers=[new Float32Array(2048),new Float32Array(2048)];this.draws=0;
+  this.canvas=canvas;this.toggle=toggle;this.source=source;this.enabled=true;this.mode='stereo';this.history=Array.from({length:24},()=>({samples:new Float32Array(256),time:0}));this.historyHead=0;this.historyCount=0;this.historyTime=-Infinity;this.autoScale=true;this.zoom=1;this.spread=0;this.spreadSamples=new Float32Array(512);this.scales={};this.frame=0;this.last=0;this.buffers=[new Float32Array(2048),new Float32Array(2048)];this.draws=0;
   this.panel=canvas.closest('.oscilloscope');
   this.plot=canvas.closest('.scope-plot');
   this.label=this.plot.querySelector('#scopeLabel');
@@ -11,7 +11,7 @@ export class Oscilloscope {
    if(modes.includes(saved?.mode))this.mode=saved.mode;
    if(saved?.mode==='geometric')this.mode='lissajous';
   }catch{}
-  // Restore the last view, but always start with the panel tucked away.
+  // Open the last waveform view on each visit. The toggle applies to this session.
   toggle.onclick=()=>{
    this.enabled=!this.enabled;
    this.updateUI();

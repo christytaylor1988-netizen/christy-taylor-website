@@ -10,5 +10,7 @@ export function evolveOffsets(seconds,amount,seed=5107){
  return {chorus:a*.18*breath,space:a*.13*space,crush:adventurous*.42*texture*event,glitch:adventurous*.38*(1-texture)*event,filterOctaves:a*(breath-.5)*1.4};
 }
 export function evolvedSettings(baseline,offsets){
- return {chorus:clamp(baseline.sound.chorus+offsets.chorus),texture:{...baseline.texture,space:clamp(baseline.texture.space+offsets.space),crush:clamp(baseline.texture.crush+offsets.crush),glitch:clamp(baseline.texture.glitch+offsets.glitch)},filter:{...baseline.filter,cutoff:Math.max(30,Math.min(18000,baseline.filter.cutoff*2**offsets.filterOctaves))}};
+ // A zero Amount is an explicit bypass, even during an Evolve event.
+ const glitch=baseline.texture.glitch>0?clamp(baseline.texture.glitch+offsets.glitch):0;
+ return {chorus:clamp(baseline.sound.chorus+offsets.chorus),texture:{...baseline.texture,space:clamp(baseline.texture.space+offsets.space),crush:clamp(baseline.texture.crush+offsets.crush),glitch},filter:{...baseline.filter,cutoff:Math.max(30,Math.min(18000,baseline.filter.cutoff*2**offsets.filterOctaves))}};
 }

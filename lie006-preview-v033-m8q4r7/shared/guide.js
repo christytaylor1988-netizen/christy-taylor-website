@@ -72,14 +72,14 @@ const pages=[
   '<li>在 <b>Delay → Master Filter（总滤波器）</b> 中选择滤波器，调高 <b>Glide</b> 让截止频率的变化更平滑。在 <b>Pitch Echo → Harmony &amp; Echo Texture（和声与回声质感）</b> 中，<b>Pitch Glide（滑音）</b> 让回声的音高从上一个音滑到下一个音。可以在循环播放时试试。</li></ul>'+
   '<p class="guideNote"><b>播放时按住 Stutter（短段重复），别松手，用鼠标或手指水平拖动。向左缩短，向右加长。每移动约 43 像素，重复时长就减半或加倍，范围是 5 到 250 毫秒。短片段听起来会嗡嗡响，或像快速卡顿。长片段会循环一段更长的声音。松手后恢复正常播放。</b></p>'],
  ['Save, record or start again',
-  '<p>Use <b>My Presets → +</b> to save a sound you like. <b>Reset FX</b> clears the effect settings. <b>Reset</b> clears the text and drawing and restores the defaults.</p>'+
+  '<p>Use <b>My Presets → +</b> to save a sound you like. <b>Reset FX</b> clears the effect settings. <b>Clear All</b> clears the current text and drawing and restores the defaults. Your saved presets stay in place. Choose <b>Undo Clear All</b> to bring the piece back.</p>'+
   '<p><b>Record</b> captures the sound. <b>Export MIDI</b> saves the notes so you can play or edit them in other music software. <b>Piano Score</b> shows those same MIDI notes as sheet music on a piano staff. Open it from the top view menu or the <b>Piano Score</b> button at the bottom. Use <b>MusicXML</b> to open the score in notation software.</p>'+
-  '<p>Tap the <b>wave icon</b> to show the oscilloscope, which lets you see the shape of the sound. Tap the scope itself to cycle through its views.</p>'+
+  '<p>The oscilloscope opens automatically. Tap the <b>wave icon</b> to hide or show it. Tap the waveform to cycle through its views.</p>'+
   '<p class="guideNote">Piano Score and PDF can show up to 96 bars and 40,000 symbols. For longer scores, use Export MIDI or MusicXML.</p>',
   '保存、录音或重新开始',
-  '<p>用 <b>My Presets → +（我的预设 → +）</b> 保存你喜欢的声音。<b>Reset FX（重置效果）</b> 会清除效果设置。<b>Reset（重置）</b> 会清空文字和绘图，并恢复默认设置。</p>'+
+  '<p>用 <b>My Presets → +（我的预设 → +）</b> 保存你喜欢的声音。<b>Reset FX（重置效果）</b> 会清除效果设置。<b>Clear All（全部清空）</b> 会清空当前文字和绘图，并恢复默认设置。已保存的预设会保留。点 <b>Undo Clear All（撤销全部清空）</b> 可恢复作品。</p>'+
   '<p>用 <b>Record（录音）</b> 录下声音。<b>Export MIDI（导出 MIDI）</b> 会保存音符，方便在其他音乐软件里播放或编辑。<b>Piano Score（钢琴谱）</b> 会把同一组 MIDI 音符显示成可读的钢琴五线谱。可以用顶部的视图菜单打开，也可以点底部的 <b>Piano Score（钢琴谱）</b> 按钮。用 <b>MusicXML</b> 导出后，可以在制谱软件中打开。</p>'+
-  '<p>点<b>波形图标</b>打开示波器，就能看到声音的波形。点示波器本身可以切换显示方式。</p>'+
+  '<p>示波器默认开启。点<b>波形图标</b>可隐藏或显示示波器。点波形可切换显示方式。</p>'+
   '<p class="guideNote">钢琴谱和 PDF 最多可预览 96 小节、40,000 个符号。更长的乐谱可以用 Export MIDI 或 MusicXML 导出。</p>']
 ];
 
