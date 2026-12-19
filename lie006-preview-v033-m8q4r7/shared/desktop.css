@@ -527,6 +527,15 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
  #desk #pencilTools :is(select,button){min-height:27px}
 }
 
+/* Show the default daytime panel at the exact colour in the picker.
+   Keep the existing contrast treatment for custom colours and Night Mode. */
+body.wide.tinted.default-blue:not(.night)[data-theme]{
+ --background:var(--desktop-tint);
+ --line:#394666;
+}
+body.wide.tinted.default-blue:not(.night) #desk{
+ --selected-paper:#2c4277;--selected-ink:#fff;
+}
 /* Fit the desktop to the usable window. No page zoom or transform:
    the drawing surface and input coordinates stay in the same units. */
 @media screen and (min-width:980px){
@@ -541,8 +550,8 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
   padding:0 var(--side) calc(8 * var(--u))
  }
  #desk{
-  font-size:clamp(11px,min(.95vw,2dvh),32px);
-  --gap:calc(6 * var(--u));--button:calc(27 * var(--u));--preset-label:.91em
+  font-size:clamp(13.35px,min(1.16vw,2.45dvh),39.5px);
+  --gap:calc(6 * var(--u));--button:calc(27 * var(--u));--preset-label:.9em
  }
  /* The roll gets spare height until the user explicitly sets its size. */
  #desk:has(#pianoView:not([hidden]) #rollViewport:not([style*="--edit-height"])){
@@ -552,9 +561,9 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
  #desk #displayDesk,#desk #pianoView:not([hidden]){display:flex;flex:1 0 auto;flex-direction:column;min-width:0}
  #desk :is(button,select,input[type=number],input[type=text]){padding:calc(3 * var(--u)) calc(6 * var(--u))}
  #desk header{gap:calc(9 * var(--u));padding:calc(6 * var(--u)) 0}
- #desk header h1{font-size:calc(30 * var(--u))}
+ #desk header h1{font-size:calc(32 * var(--u))}
  #desk header .logo-credit{padding-left:calc(7 * var(--u));gap:1px;min-width:max-content}
- #desk header .logo-credit :is(strong,span){font-size:calc(8 * var(--u));letter-spacing:0}
+ #desk header .logo-credit :is(strong,span){font-size:.7em;letter-spacing:0}
  #desk header #about{font-size:.91em;min-width:calc(54 * var(--u))}
  #desk .scope-title{flex:none;gap:calc(4 * var(--u));min-width:0}
 
@@ -566,13 +575,13 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
  #desk #themeTools :is(#nightMode,#themeColour){padding:calc(3 * var(--u))}
  #desk #themePanel{font-size:clamp(14px,1em,21px);max-height:calc(100dvh - 6em)}
  #desk #entry{gap:calc(6 * var(--u))}
- #desk #source{font-size:1.34em;--entry-height:calc(35 * var(--u));padding-inline:.55em}
+ #desk #source{font-size:1.25em;--entry-height:calc(35 * var(--u));padding-inline:.55em}
  #desk #entry :is(#aa,#pencil,#eraser){height:calc(35 * var(--u));width:calc(35 * var(--u));padding:0}
- #desk #entry #aa{font-size:calc(15 * var(--u))}
- #desk #entry #quick{gap:.8em;width:49%;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.32fr)}
- #desk #entry #timing{display:grid;grid-template-columns:1.12fr 1fr;gap:.9em;min-width:0;padding-left:.25em}
- #desk #entry #quick label{font-size:.95em;white-space:nowrap;column-gap:.28em}
- #desk #entry #quick :is(.range-control,#sizeRange),#desk .range-control,#desk .range-control .range-hit,#desk .range-control input[type=range]{height:calc(19 * var(--u));min-height:0}
+ #desk #entry #aa{font-size:1.18em}
+ #desk #entry #quick{gap:.6em;width:53%;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.32fr)}
+ #desk #entry #timing{display:grid;grid-template-columns:1.09fr 1fr;gap:.65em;min-width:0;padding-left:.25em}
+ #desk #entry #quick label{font-size:.9em;white-space:nowrap;column-gap:.25em}
+ #desk #entry #quick :is(.range-control,#sizeRange),#desk .range-control,#desk .range-control .range-hit,#desk .range-control input[type=range]{height:calc(17 * var(--u));min-height:0}
  #desk input[type=range],#desk #entry #quick input[type=range]{--range-inset:calc(5 * var(--u))}
  #desk input[type=range]::-webkit-slider-runnable-track{height:var(--u)}
  #desk input[type=range]::-webkit-slider-thumb,#desk #entry input::-webkit-slider-thumb{width:calc(10 * var(--u));height:calc(10 * var(--u));margin-top:calc(-4.5 * var(--u))}
@@ -589,20 +598,20 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
  #desk #colourButton{gap:calc(4 * var(--u));font-size:.91em;padding-inline:calc(7 * var(--u))}
  #desk #colourButton:after{height:calc(3 * var(--u))}
  #desk .readout{font-size:.91em}
- #desk #sounds{gap:calc(4 * var(--u)) calc(10 * var(--u))}
- #desk #sounds :is(#presetTiles,#myTabs){gap:calc(4 * var(--u))}
+ #desk #sounds{gap:calc(4 * var(--u)) calc(7 * var(--u))}
+ #desk #sounds :is(#presetTiles,#myTabs){gap:calc(3 * var(--u))}
  #desk #sounds :is(#presetTiles,#myTabs) button{min-height:calc(21 * var(--u));padding:2px calc(7 * var(--u));border-radius:calc(4 * var(--u))}
- #desk #sounds #presetTiles button{gap:calc(4 * var(--u));padding-inline:calc(7 * var(--u))}
+ #desk #sounds #presetTiles button{gap:calc(3 * var(--u));padding-inline:calc(4.5 * var(--u))}
  #desk #sounds #presetTiles svg{width:calc(15 * var(--u));height:calc(14 * var(--u))}
  #desk #sounds #myTabs #saveTab{min-width:calc(21 * var(--u));width:calc(21 * var(--u));height:calc(21 * var(--u));font-size:calc(16 * var(--u));padding:0;border-radius:calc(4 * var(--u))}
  #desk #banks{grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:calc(7 * var(--u))}
  #desk #banks>section{padding:calc(6 * var(--u)) calc(8 * var(--u))}
- #desk #banks h2{font-size:calc(16 * var(--u))}
+ #desk #banks h2{font-size:1.38em}
  #desk #clearFX{min-height:calc(19 * var(--u));font-size:.91em;padding:2px calc(6 * var(--u))}
  #desk #master>details>summary{font-size:.91em;right:calc(8 * var(--u));top:calc(9 * var(--u))}
- #desk #sliders{font-size:1em;margin-top:calc(8 * var(--u));row-gap:var(--gap)}
- #desk #rack .tabs{gap:calc(3 * var(--u));margin:calc(5 * var(--u)) 0 calc(6 * var(--u));grid-template-columns:.92fr .94fr 1fr 1fr .94fr 1.12fr .98fr 1.1fr}
- #desk #rack .tabs button{height:auto;min-height:calc(55 * var(--u));gap:.28em;font-size:.87em;padding:.28em .05em}
+ #desk #sliders{font-size:1em;margin-top:calc(6 * var(--u));row-gap:var(--gap)}
+ #desk #rack .tabs{gap:calc(2.7 * var(--u));margin:calc(4 * var(--u)) 0;grid-template-columns:.88fr .86fr .96fr 1.02fr .88fr 1.22fr .99fr 1.19fr}
+ #desk #rack .tabs button{height:auto;min-height:calc(55 * var(--u));gap:.28em;font-size:.812em;padding:.24em .04em}
  #desk #rack .tabs svg{width:calc(27 * var(--u));height:calc(19 * var(--u))}
  #desk #rack .effect-body{padding:0 calc(5 * var(--u));gap:calc(4 * var(--u)) 8%}
  #desk #rack #sound .effect-body{padding-top:calc(6 * var(--u))}
@@ -612,7 +621,7 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
  #desk footer{gap:calc(6 * var(--u))}
  #desk footer button,#desk footer #pdf{min-height:calc(26 * var(--u));font-size:1em;padding:calc(3 * var(--u)) calc(9 * var(--u))}
  #desk #stutter{min-width:calc(112 * var(--u));padding:calc(3 * var(--u)) calc(8 * var(--u))}
- #desk #holdHint{font-size:calc(9 * var(--u));margin-top:1px}
+ #desk #holdHint{font-size:.8em;margin-top:1px}
  #desk .holdDesk{gap:calc(6 * var(--u))}
  #desk .holdDesk svg{width:calc(20 * var(--u));height:calc(16 * var(--u))}
  #desk #nameDialog form{font-size:calc(14 * var(--u))}
@@ -622,7 +631,7 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
     spare margin before the page needs to scroll on a short display. */
  body.wide:has(#scopePanel:not(.is-off)){padding-block:6px}
  #desk:has(#scopePanel:not(.is-off)){
-  --gap:calc(4.5 * var(--u))
+  --gap:calc(4 * var(--u))
  }
  #desk:has(#scopePanel:not(.is-off)) header{padding-block:calc(5 * var(--u))}
  #desk:has(#scopePanel:not(.is-off)) #pianoView #rollViewport{
@@ -637,23 +646,29 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
  #desk #scopeToggle svg{width:1.9em;height:1.55em}
  #desk header #nightMode svg{max-width:100%}
  #desk #themeTools{font-size:inherit}
- #desk .playback-time{font-size:.91em}
+ #desk .playback-time{font-size:.86em}
+ #desk #scopeLabel{font-size:clamp(10px,.76em,21px)}
+ #desk #sounds h2{font-size:.94em}
+ #desk #sliders{column-gap:5%}
+ #desk #sliders .slider{letter-spacing:-.02em}
+ #desk #sliders label.slider>output{font-size:.93em}
+ #desk .transport button{letter-spacing:-.012em}
  #desk #userRow{gap:.82em}
  body.wide #desk footer #guideButton{font-size:1.6em;width:1.85em;min-width:1.85em;padding:0}
- #desk #typeDesk{padding:.38em}
+ #desk #typeDesk{font-size:.91em;padding:.28em}
  #desk #themeTools #nightMode{margin-right:0}
  #desk .liveTools{gap:var(--gap)}
  #desk #pencilTools #barTools{gap:.26em;padding-left:.5em}
  #desk #pencilTools .nibs{gap:.26em}
  #desk #pencilTools button{padding-inline:.35em}
  #desk #pencilTools #barTools button{padding-inline:.35em}
- #desk #typeDesk:not([hidden]){grid-template-columns:minmax(19em,1.65fr) minmax(9em,1fr) repeat(3,2.3em) 8em auto auto;gap:.43em}
+ #desk #typeDesk:not([hidden]){grid-template-columns:minmax(17em,1.65fr) minmax(7em,1fr) repeat(3,2.1em) 7em auto auto;gap:.34em}
  #desk #typeDesk :is(select,button,input[type=number]){height:var(--button);min-height:var(--button);font-size:1em;padding:.16em .35em}
  #desk #typeDesk :is(#bold,#italic,#underline){font-size:1.17em;padding:0}
  #desk #typeDesk :is(.typeNumber,#languageField){font-size:1em;gap:.43em}
  #desk #typeDesk .typeNumber input{width:4em}
  #desk #languageField #sequenceToggle{font-size:1.7em;flex-basis:var(--button)}
- #desk #pencilTools{font-size:.93em}
+ #desk #pencilTools{font-size:.86em}
  #desk #pencilTools :is(select,button){min-height:var(--button)}
  #desk #pencilTools #drawTool{width:7.75em;font-size:1em}
  #desk #barLength{font-size:.88em}
@@ -663,7 +678,7 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
  body.wide{--edge:calc(9px + 1.5dvh)}
  #desk{--gap:5px}
  #desk header{padding-block:4px}
- #desk:has(#scopePanel:not(.is-off)){--gap:3.5px}
+ #desk:has(#scopePanel:not(.is-off)){--gap:3px}
  #desk:has(#scopePanel:not(.is-off)) header{padding-block:3px}
  #desk #rollViewport:not(.drawing){height:var(--edit-height,clamp(82px,15dvh,94px))}
 }
@@ -672,4 +687,8 @@ body.wide.night #desk #entry #source:not(:placeholder-shown){background:var(--in
 @media screen and (min-width:980px) and (max-height:559px){
  body.wide:has(#scopePanel:not(.is-off)){--u:clamp(.83px,calc(.25dvh - .42px),.98px)}
  #desk:has(#scopePanel:not(.is-off)) #typeDesk{padding-block:2px}
+}
+@media screen and (min-width:980px) and (max-height:519px){
+ #desk:has(#scopePanel:not(.is-off)){--gap:2px}
+ #desk:has(#scopePanel:not(.is-off)) header{padding-block:2px}
 }

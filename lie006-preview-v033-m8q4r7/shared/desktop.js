@@ -229,6 +229,7 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter,chan
   function paintTint(){
    const colour=tint;
    document.body.classList.add('tinted');
+   document.body.classList.toggle('default-blue',colour.toLowerCase()===defaultTint);
    root.style.setProperty('--desktop-tint',colour);
    // Shade the inactive tile in sRGB. Choose the higher-contrast foreground
    // from the actual resulting colour, including at either end of the wheel.
@@ -273,7 +274,7 @@ export function desktop({bank,restore,resetFX,voices,roll,status,endStutter,chan
   document.addEventListener('keydown',escape,true);
   undo.push(()=>{
    document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);
-   tools.remove();document.body.classList.remove('tinted');root.style.removeProperty('--desktop-tint');
+   tools.remove();document.body.classList.remove('tinted','default-blue');root.style.removeProperty('--desktop-tint');
   });
 
   let night=false;
